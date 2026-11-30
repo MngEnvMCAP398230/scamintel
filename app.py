@@ -1081,11 +1081,6 @@ def parse_principal(request: Request) -> Optional[dict[str, Any]]:
 
 EXEMPT_AUTH_PATHS = {
     "/",
-    "/index.html",
-    "/citizen",
-    "/citizen.html",
-    "/staff",
-    "/staff.html",
     "/health",
     "/api/health",
     "/api/messages",
@@ -1129,25 +1124,13 @@ async def resolve_current_user(request: Request) -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
-# HTTP Handlers: UI Pages & REST API
+# HTTP Handlers: SPA Entry & REST API
 # ---------------------------------------------------------------------------
-def _serve_html(filename: str) -> Response:
-    path = APP_DIR / filename
-    if not path.is_file():
-        return Response(status=404, text=f"{filename} not found")
-    return Response(text=path.read_text(encoding="utf-8"), content_type="text/html")
-
-
 async def handle_index(_: Request) -> Response:
-    return _serve_html("index.html")
-
-
-async def handle_citizen_page(_: Request) -> Response:
-    return _serve_html("citizen.html")
-
-
-async def handle_staff_page(_: Request) -> Response:
-    return _serve_html("staff.html")
+    path = APP_DIR / "index.html"
+    if not path.is_file():
+        return Response(status=404, text="index.html not found")
+    return Response(text=path.read_text(encoding="utf-8"), content_type="text/html")
 
 
 async def handle_me(request: Request) -> Response:
@@ -1352,13 +1335,8 @@ def create_app() -> Application:
     app = Application(middlewares=[auth_and_csrf_middleware])
     app["bg_tasks"] = set()
 
-    # Static / HTML pages (read from mounted /app per request)
+    # Single-page UI (read from mounted /app per request)
     app.router.add_get("/", handle_index)
-    app.router.add_get("/index.html", handle_index)
-    app.router.add_get("/citizen", handle_citizen_page)
-    app.router.add_get("/citizen.html", handle_citizen_page)
-    app.router.add_get("/staff", handle_staff_page)
-    app.router.add_get("/staff.html", handle_staff_page)
 
     # Citizen & Shared APIs
     app.router.add_get("/api/me", handle_me)

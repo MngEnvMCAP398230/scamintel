@@ -143,7 +143,7 @@ Browser API calls use the identity supplied by Easy Auth. Mutating browser API r
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| `GET` | `/`, `/citizen`, `/staff` | Landing page, citizen portal, and staff console. |
+| `GET` | `/` | Single-page web UI (overview `#/`, citizen portal `#/citizen`, and staff console `#/staff`). |
 | `GET` | `/health`, `/api/health` | HTTP liveness; returns `ok` without checking dependencies. |
 | `GET` | `/api/me` | Return the signed-in user's profile. |
 | `GET` | `/api/reports` | List the signed-in user's reports. |
@@ -183,7 +183,7 @@ For the federated Microsoft 365 Agents service connection shown in the deploymen
 | File | Purpose |
 | --- | --- |
 | [`app.py`](app.py) | aiohttp application, intake handlers, PostgreSQL access, triage, and publishing. |
-| [`index.html`](index.html), [`citizen.html`](citizen.html), [`staff.html`](staff.html) | Landing page, report portal, and staff console. |
+| [`index.html`](index.html) | Zero-build vanilla JS single-page app (overview, citizen portal, and staff console). |
 | [`pyproject.toml`](pyproject.toml) | Python version and dependencies. |
 | [`pg-tables.sql`](pg-tables.sql) | PostgreSQL schema and entity lookup index. |
 | [`scamintel-dcr.json`](scamintel-dcr.json) | ARM template for the data collection rule and `Custom-ScamIntel_CL` stream. |
@@ -316,14 +316,14 @@ az monitor data-collection rule show \
    ```bash
    az acr build --registry $ACR_NAME --image scamintel:latest .
    ```
-2. **Mount Application Files**: Upload `app.py`, `index.html`, `citizen.html`, and `staff.html` to the Azure Files NFS share mounted at `/app`.
+2. **Mount Application Files**: Upload `app.py` and `index.html` to the Azure Files NFS share mounted at `/app`.
 3. **Deploy Container App**:
    ```bash
    envsubst < containerapp.yaml > /tmp/scamintel-aca.yaml
    az containerapp create --yaml /tmp/scamintel-aca.yaml
    ```
 4. **Configure Easy Auth Excluded Paths**:
-   Ensure `/`, `/index.html`, `/health`, `/api/health`, `/api/messages`, and `/api/telegram/webhook` are excluded in Container Apps Easy Auth (`authConfigs` `excludedPaths`) so splash page, health probes, and external webhooks are reachable without interactive login, while `/citizen`, `/staff`, and `/api/*` trigger Entra ID login.
+   Ensure `/`, `/health`, `/api/health`, `/api/messages`, and `/api/telegram/webhook` are excluded in Container Apps Easy Auth (`authConfigs` `excludedPaths`) and set unauthenticated requests to return `401` (`Return401`, or `AllowAnonymous` since `app.py` enforces `401` on protected `/api/*` routes) so the SPA shell at `/`, health probes, and external webhooks are reachable without interactive login, while unauthenticated `/api/*` calls return `401` and interactive Entra ID sign-in runs through `/.auth/login/aad`.
 5. **RBAC & Database Grants**:
    - **UAMI**: `AcrPull` on ACR, `Cognitive Services User` on Azure AI Foundry.
    - **Entra Agent User**: `Log Analytics Reader` and `Monitoring Metrics Publisher` on the Sentinel workspace/DCR, plus PostgreSQL Entra role grants on the `scamintel` database.
