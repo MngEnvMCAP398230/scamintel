@@ -115,8 +115,8 @@ properties:
             value: "require"
 
           # Azure Monitor / Microsoft Sentinel (Log Analytics + DCR/DCE)
-          - name: LOG_ANALYTICS_WORKSPACE_ID
-            value: "${LOG_ANALYTICS_WORKSPACE_ID}"
+          - name: WORKSPACE_ID
+            value: "${WORKSPACE_ID}"
           - name: DCE_ENDPOINT
             value: "${DCE_ENDPOINT}"
           - name: DCR_IMMUTABLE_ID

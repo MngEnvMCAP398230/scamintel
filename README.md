@@ -164,7 +164,7 @@ Browser API calls use the identity supplied by Easy Auth. Mutating browser API r
 | PostgreSQL | `PGHOST`, `PGUSER`, `PGDATABASE` (`scamintel`), `PGPORT` (`5432`), `PGSSLMODE` (`require`). With `PGPASSWORD` unset, the app requests an Entra Agent User token. |
 | Azure AI Foundry | `FOUNDRY_PROJECT_ENDPOINT` and `FOUNDRY_MODEL` enable model-assisted triage; `UAMI_CLIENT_ID` selects the user-assigned managed identity. |
 | Microsoft 365 Agents | `AGENTIC_INSTANCE_ID`, `AGENTIC_USER_ID`, and the five service-connection settings below. `TENANT_ID` is an app fallback and a deployment template input. |
-| Azure Monitor | `LOG_ANALYTICS_WORKSPACE_ID` is the workspace ID used for queries. For ingestion, set `DCE_ENDPOINT` to the logs ingestion URL and `DCR_IMMUTABLE_ID` to the rule's immutable ID. `DCR_STREAM_NAME` defaults to `Custom-ScamIntel_CL`. |
+| Azure Monitor | `WORKSPACE_ID` is the workspace ID used for queries. For ingestion, set `DCE_ENDPOINT` to the logs ingestion URL and `DCR_IMMUTABLE_ID` to the rule's immutable ID. `DCR_STREAM_NAME` defaults to `Custom-ScamIntel_CL`. |
 | Public web search | `KEENABLE_API_KEY` and `TAVILY_API_KEY` enable their respective MCP search integrations. |
 | Telegram | `TELEGRAM_BOT_TOKEN` is used for acknowledgement messages. Set `TELEGRAM_WEBHOOK_SECRET` to the same secret used when registering the webhook. |
 
@@ -269,23 +269,13 @@ az monitor data-collection endpoint show \
 4. **Deploy the DCR and retrieve `immutableId` (`DCR_IMMUTABLE_ID`)**:
 
 ```bash
-WORKSPACE_ID=$(az monitor log-analytics workspace show \
-  --resource-group "<ResourceGroupName>" \
-  --workspace-name "<WorkspaceName>" \
-  --query id -o tsv)
+WORKSPACE_RSC_ID=$(az monitor log-analytics workspace show -g "<ResourceGroupName>" -n "<WorkspaceName>" --subscription "<subscription>" --query id -o tsv)
 
-az deployment group create \
-  --resource-group "<ResourceGroupName>" \
-  --template-file scamintel-dcr.json \
-  --parameters \
-    dataCollectionRuleName="scamintel-dcr" \
-    workspaceResourceId="$WORKSPACE_ID" \
-    endpointResourceId="$DCE_ID"
+curl -sLO https://github.com/joetanx/scamintel/raw/refs/heads/main/scamintel-dcr.json
 
-az monitor data-collection rule show \
-  --resource-group "<ResourceGroupName>" \
-  --name "scamintel-dcr" \
-  --query immutableId -o tsv
+az deployment group create -g "<ResourceGroupName>" --template-file scamintel-dcr.json --parameters dataCollectionRuleName=scamintel-dcr location="$LOCATION" workspaceResourceId=$WORKSPACE_RSC_ID endpointResourceId=$DCE_ID
+
+az monitor data-collection rule show -g "<ResourceGroupName>" -n "scamintel-dcr" --query immutableId -o tsv
 ```
 
 #### 4.1.4. Identity and access

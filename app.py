@@ -488,9 +488,9 @@ def _kql_string_list(values: list[str]) -> str:
 
 
 async def query_log_analytics(kql: str, timespan_days: int = 30) -> list[dict[str, Any]]:
-    workspace_id = environ.get("LOG_ANALYTICS_WORKSPACE_ID", "").strip()
+    workspace_id = environ.get("WORKSPACE_ID", "").strip()
     if not workspace_id:
-        raise RuntimeError("LOG_ANALYTICS_WORKSPACE_ID is not configured.")
+        raise RuntimeError("WORKSPACE_ID is not configured.")
     token = await get_agent_user_token(["https://api.loganalytics.io/.default"])
 
     def _run_query() -> list[dict[str, Any]]:

@@ -1,291 +1,1434 @@
-<!doctype html>
-<html lang="en" data-bs-theme="dark">
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>ScamIntel — Suspected Scam Reporting &amp; Triage</title>
-  <link
-    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"
-    rel="stylesheet"
-    integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB"
-    crossorigin="anonymous"
-  />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <title>ScamIntel — Suspected Scam Intake &amp; Threat Triage</title>
   <style>
-    [hidden] {
-      display: none !important;
+    :root {
+      --bg-canvas: #080c14;
+      --bg-surface: #0e1522;
+      --bg-surface-2: #131d2e;
+      --bg-elevated: #19263c;
+      --bg-input: #0a101b;
+      --bg-hover: rgba(56, 189, 248, 0.06);
+      --bg-selected: rgba(34, 211, 238, 0.11);
+
+      --border-subtle: #1b283d;
+      --border-default: #243552;
+      --border-strong: #334b73;
+      --border-focus: #22d3ee;
+
+      --text-primary: #e6eef8;
+      --text-secondary: #98abc6;
+      --text-muted: #647999;
+
+      --accent: #22d3ee;
+      --accent-strong: #06b6d4;
+      --accent-soft: rgba(34, 211, 238, 0.13);
+      --accent-border: rgba(34, 211, 238, 0.35);
+
+      --danger: #f43f5e;
+      --danger-soft: rgba(244, 63, 94, 0.13);
+      --danger-border: rgba(244, 63, 94, 0.38);
+
+      --warning: #f59e0b;
+      --warning-soft: rgba(245, 158, 11, 0.13);
+      --warning-border: rgba(245, 158, 11, 0.38);
+
+      --success: #10b981;
+      --success-soft: rgba(16, 185, 129, 0.13);
+      --success-border: rgba(16, 185, 129, 0.38);
+
+      --info: #38bdf8;
+      --info-soft: rgba(56, 189, 248, 0.13);
+      --info-border: rgba(56, 189, 248, 0.38);
+
+      --purple: #a78bfa;
+      --purple-soft: rgba(167, 139, 250, 0.14);
+      --purple-border: rgba(167, 139, 250, 0.38);
+
+      --font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      --font-mono: "JetBrains Mono", "Cascadia Code", "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --shadow-card: 0 8px 28px rgba(0, 0, 0, 0.38);
+      --topbar-h: 60px;
     }
-    .shell-narrow {
-      max-width: 820px;
+
+    *, *::before, *::after {
+      box-sizing: border-box;
     }
-    .shell-medium {
-      max-width: 960px;
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
     }
-    .reports-scroll {
-      max-height: 75vh;
-      overflow-y: auto;
+
+    body {
+      background-image:
+        radial-gradient(circle at 12% 0%, rgba(34, 211, 238, 0.06), transparent 36%),
+        radial-gradient(circle at 88% 4%, rgba(56, 189, 248, 0.05), transparent 32%);
+      background-attachment: fixed;
     }
-    .report-row-clickable {
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    code, pre, .mono {
+      font-family: var(--font-mono);
+    }
+
+    /* Scrollbars */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--bg-canvas);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--border-default);
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--border-strong);
+    }
+
+    /* Top Navigation Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      height: var(--topbar-h);
+      background: rgba(10, 15, 26, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      text-decoration: none !important;
+      color: var(--text-primary);
+      flex-shrink: 0;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, rgba(34, 211, 238, 0.2), rgba(14, 165, 233, 0.08));
+      border: 1px solid var(--accent-border);
+      display: grid;
+      place-items: center;
+      color: var(--accent);
+      box-shadow: 0 0 18px rgba(34, 211, 238, 0.14);
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .brand-title {
+      font-weight: 700;
+      font-size: 15.5px;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .brand-tag {
+      font-size: 10px;
+      font-family: var(--font-mono);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--accent-border);
+    }
+
+    .brand-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .nav-tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--bg-surface);
+      padding: 4px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .nav-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 13px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      text-decoration: none !important;
+      transition: background 0.15s ease, color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .nav-tab:hover {
+      color: var(--text-primary);
+      background: var(--bg-hover);
+    }
+
+    .nav-tab.active {
+      color: var(--accent);
+      background: var(--accent-soft);
+      box-shadow: inset 0 0 0 1px var(--accent-border);
+    }
+
+    .nav-count {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: var(--warning-soft);
+      color: var(--warning);
+      border: 1px solid var(--warning-border);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .health-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-family: var(--font-mono);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .status-dot.online {
+      background: var(--success);
+      box-shadow: 0 0 8px var(--success);
+    }
+
+    .status-dot.offline {
+      background: var(--danger);
+      box-shadow: 0 0 8px var(--danger);
+    }
+
+    .status-dot.pulse {
+      background: var(--warning);
+      animation: pulseGlow 1.5s infinite ease-in-out;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+
+    .user-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 10px 4px 5px;
+      border-radius: 999px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-default);
+      font-size: 12.5px;
+    }
+
+    .avatar {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #0ea5e9, #22d3ee);
+      color: #041019;
+      font-weight: 700;
+      font-size: 11px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .user-meta {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+      max-width: 170px;
+    }
+
+    .user-name {
+      font-weight: 600;
+      font-size: 12px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .user-email {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 7px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-default);
+      background: var(--bg-surface-2);
+      color: var(--text-primary);
+      font-weight: 500;
+      font-size: 13px;
       cursor: pointer;
+      transition: all 0.14s ease;
+      text-decoration: none !important;
+      white-space: nowrap;
     }
-    .report-body-pre {
+
+    .btn:hover:not(:disabled) {
+      background: var(--bg-elevated);
+      border-color: var(--border-strong);
+    }
+
+    .btn:disabled {
+      opacity: 0.52;
+      cursor: not-allowed;
+    }
+
+    .btn-sm {
+      padding: 4px 9px;
+      font-size: 12px;
+      gap: 5px;
+    }
+
+    .btn-xs {
+      padding: 2px 7px;
+      font-size: 11px;
+      border-radius: 5px;
+      gap: 4px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #22d3ee, #06b6d4);
+      border-color: #22d3ee;
+      color: #04131a;
+      font-weight: 600;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(180deg, #38bdf8, #0891b2);
+      border-color: #38bdf8;
+      color: #031017;
+    }
+
+    .btn-danger {
+      background: var(--danger-soft);
+      border-color: var(--danger-border);
+      color: #fda4af;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: rgba(244, 63, 94, 0.22);
+      border-color: var(--danger);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--text-secondary);
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+      border-color: var(--border-subtle);
+    }
+
+    /* Main Shell */
+    .app-main {
+      max-width: 1560px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    /* Cards & Surfaces */
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+    }
+
+    .card-header {
+      padding: 15px 18px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-subtitle {
+      margin: 2px 0 0;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .card-body {
+      padding: 18px;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .badge-mono {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+    }
+
+    .badge-scam {
+      background: var(--danger-soft);
+      color: #fda4af;
+      border-color: var(--danger-border);
+    }
+
+    .badge-benign {
+      background: var(--success-soft);
+      color: #6ee7b7;
+      border-color: var(--success-border);
+    }
+
+    .badge-inconclusive {
+      background: var(--warning-soft);
+      color: #fcd34d;
+      border-color: var(--warning-border);
+    }
+
+    .badge-neutral {
+      background: rgba(100, 121, 153, 0.14);
+      color: var(--text-secondary);
+      border-color: rgba(100, 121, 153, 0.3);
+    }
+
+    .badge-info {
+      background: var(--info-soft);
+      color: #7dd3fc;
+      border-color: var(--info-border);
+    }
+
+    .badge-purple {
+      background: var(--purple-soft);
+      color: #c4b5fd;
+      border-color: var(--purple-border);
+    }
+
+    .badge-accent {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent-border);
+    }
+
+    /* Forms */
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .form-hint {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+
+    .input, .select, .textarea {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-sm);
+      padding: 8px 11px;
+      color: var(--text-primary);
+      transition: border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .input:focus, .select:focus, .textarea:focus {
+      outline: none;
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.16);
+    }
+
+    .input-sm, .select-sm {
+      padding: 5px 8px;
+      font-size: 12px;
+    }
+
+    .textarea {
+      resize: vertical;
+      min-height: 120px;
+      line-height: 1.5;
+    }
+
+    /* Overview Grid */
+    .hero-banner {
+      background:
+        linear-gradient(135deg, rgba(19, 29, 46, 0.94), rgba(11, 17, 29, 0.97)),
+        radial-gradient(circle at top right, rgba(34, 211, 238, 0.18), transparent 55%);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-lg);
+      padding: 26px 28px;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+
+    .hero-copy {
+      max-width: 760px;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    .hero-title {
+      margin: 0 0 8px;
+      font-size: 25px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .hero-desc {
+      margin: 0;
+      color: var(--text-secondary);
+      font-size: 14.5px;
+      line-height: 1.6;
+    }
+
+    .hero-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 18px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .kpi-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .kpi-value {
+      font-size: 26px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      letter-spacing: -0.02em;
+    }
+
+    .kpi-foot {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .overview-columns {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+
+    .pipeline-steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .pipeline-step {
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 15px;
+      position: relative;
+    }
+
+    .step-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 6px;
+    }
+
+    .step-title {
+      font-weight: 600;
+      font-size: 14px;
+      margin-bottom: 6px;
+    }
+
+    .step-body {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    .step-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 10px;
+    }
+
+    .portal-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .portal-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .portal-card:hover {
+      border-color: var(--accent-border);
+      transform: translateY(-1px);
+    }
+
+    /* Split Workbench Layout (Citizen & Staff) */
+    .workbench {
+      display: grid;
+      grid-template-columns: 410px minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .workbench-staff {
+      grid-template-columns: 430px minmax(0, 1fr);
+    }
+
+    .queue-panel {
+      position: sticky;
+      top: calc(var(--topbar-h) + 16px);
+      max-height: calc(100vh - var(--topbar-h) - 34px);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .queue-controls {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: var(--bg-surface-2);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .filter-pills {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .filter-pill {
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 500;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .filter-pill:hover {
+      color: var(--text-primary);
+      border-color: var(--border-default);
+    }
+
+    .filter-pill.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent-border);
+    }
+
+    .queue-subfilters {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    .queue-list {
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .queue-item {
+      padding: 13px 15px;
+      border-bottom: 1px solid var(--border-subtle);
+      cursor: pointer;
+      transition: background 0.12s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .queue-item:hover {
+      background: var(--bg-hover);
+    }
+
+    .queue-item.selected {
+      background: var(--bg-selected);
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
+
+    .queue-item-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .queue-subject {
+      font-weight: 600;
+      font-size: 13.5px;
+      color: var(--text-primary);
+      display: -webkit-box;
+      -webkit-line-clamp: 1;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      word-break: break-word;
+    }
+
+    .queue-snippet {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      word-break: break-word;
+    }
+
+    .queue-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .queue-badges {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    /* Detail Workspace */
+    .detail-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .verdict-banner {
+      padding: 15px 18px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-default);
+      background: var(--bg-surface-2);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .verdict-banner.scam {
+      background: linear-gradient(90deg, rgba(244, 63, 94, 0.14), rgba(14, 21, 34, 0.95));
+      border-color: var(--danger-border);
+    }
+
+    .verdict-banner.benign {
+      background: linear-gradient(90deg, rgba(16, 185, 129, 0.14), rgba(14, 21, 34, 0.95));
+      border-color: var(--success-border);
+    }
+
+    .verdict-banner.inconclusive {
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.14), rgba(14, 21, 34, 0.95));
+      border-color: var(--warning-border);
+    }
+
+    .verdict-banner.investigating {
+      background: linear-gradient(90deg, rgba(34, 211, 238, 0.12), rgba(14, 21, 34, 0.95));
+      border-color: var(--accent-border);
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      padding: 13px 16px;
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+    }
+
+    .meta-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .meta-key {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .meta-val {
+      font-size: 12.5px;
+      color: var(--text-primary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .raw-body-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.6;
       white-space: pre-wrap;
       word-break: break-word;
+      max-height: 320px;
+      overflow-y: auto;
+      color: var(--text-primary);
+    }
+
+    /* Tables */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+    }
+
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 12.5px;
+    }
+
+    table.data-table th {
+      background: var(--bg-surface-2);
+      color: var(--text-secondary);
+      font-weight: 600;
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      white-space: nowrap;
+    }
+
+    table.data-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      vertical-align: middle;
+    }
+
+    table.data-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    table.data-table tbody tr:hover {
+      background: rgba(255, 255, 255, 0.015);
+    }
+
+    .entity-val-cell {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      max-width: 300px;
+    }
+
+    .entity-val-text {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      word-break: break-all;
+      color: var(--text-primary);
+    }
+
+    /* Verdict Radio Selector in Staff Console */
+    .verdict-options {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .verdict-option {
+      position: relative;
+      border: 1px solid var(--border-default);
+      background: var(--bg-input);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .verdict-option:hover {
+      border-color: var(--border-strong);
+      background: var(--bg-surface-2);
+    }
+
+    .verdict-option input[type="radio"] {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .verdict-option.active-scam {
+      border-color: var(--danger);
+      background: var(--danger-soft);
+      box-shadow: 0 0 0 1px var(--danger-border);
+    }
+
+    .verdict-option.active-inconclusive {
+      border-color: var(--warning);
+      background: var(--warning-soft);
+      box-shadow: 0 0 0 1px var(--warning-border);
+    }
+
+    .verdict-option.active-benign {
+      border-color: var(--success);
+      background: var(--success-soft);
+      box-shadow: 0 0 0 1px var(--success-border);
+    }
+
+    .verdict-opt-title {
+      font-weight: 600;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .verdict-opt-desc {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+
+    /* Timeline / Assessments */
+    .timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .timeline-item {
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 13px 15px;
+    }
+
+    .timeline-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .timeline-rationale {
+      font-size: 13px;
+      color: var(--text-primary);
+      white-space: pre-wrap;
+      word-break: break-word;
+      line-height: 1.55;
+    }
+
+    /* Sample Templates & Preview Chips */
+    .template-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .preview-indicators {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface-2);
+      border: 1px dashed var(--border-default);
+      margin-top: 8px;
+    }
+
+    /* Toggle Checkbox */
+    .flag-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      user-select: none;
+      font-size: 12px;
+    }
+
+    .flag-toggle input {
+      accent-color: var(--accent);
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+    }
+
+    /* Alerts & Banners */
+    .inline-alert {
+      padding: 12px 15px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-default);
+      background: var(--bg-surface-2);
+      font-size: 13px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .inline-alert.success {
+      background: var(--success-soft);
+      border-color: var(--success-border);
+      color: #a7f3d0;
+    }
+
+    .inline-alert.warning {
+      background: var(--warning-soft);
+      border-color: var(--warning-border);
+      color: #fde68a;
+    }
+
+    .inline-alert.danger {
+      background: var(--danger-soft);
+      border-color: var(--danger-border);
+      color: #fecdd3;
+    }
+
+    /* Empty & Auth States */
+    .empty-state {
+      padding: 42px 24px;
+      text-align: center;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .empty-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border-subtle);
+      display: grid;
+      place-items: center;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    /* Spinner */
+    .spinner {
+      width: 15px;
+      height: 15px;
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      border-top-color: currentColor;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Toast Container */
+    .toast-stack {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 999;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 400px;
+      pointer-events: none;
+    }
+
+    .toast {
+      pointer-events: auto;
+      background: rgba(15, 23, 38, 0.96);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border-strong);
+      border-left: 3px solid var(--accent);
+      border-radius: var(--radius-sm);
+      padding: 11px 14px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      font-size: 12.5px;
+      color: var(--text-primary);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      animation: toastIn 0.18s ease-out;
+    }
+
+    .toast.toast-error { border-left-color: var(--danger); }
+    .toast.toast-success { border-left-color: var(--success); }
+    .toast.toast-warning { border-left-color: var(--warning); }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1120px) {
+      .overview-columns {
+        grid-template-columns: 1fr;
+      }
+      .workbench, .workbench-staff {
+        grid-template-columns: 1fr;
+      }
+      .queue-panel {
+        position: static;
+        max-height: 460px;
+      }
+    }
+
+    @media (max-width: 780px) {
+      .topbar {
+        height: auto;
+        padding: 10px 14px;
+        flex-wrap: wrap;
+      }
+      .nav-tabs {
+        order: 3;
+        width: 100%;
+        justify-content: space-around;
+      }
+      .brand-sub, .user-email {
+        display: none;
+      }
+      .pipeline-steps, .portal-cards, .verdict-options {
+        grid-template-columns: 1fr;
+      }
+      .app-main {
+        padding: 14px;
+      }
     }
   </style>
 </head>
-<body class="bg-body-tertiary">
-  <nav class="navbar border-bottom bg-body sticky-top">
-    <div id="nav-container" class="container d-flex flex-wrap align-items-center justify-content-between gap-2 py-1">
-      <div class="d-flex flex-wrap align-items-center gap-3">
-        <a class="navbar-brand fw-semibold d-flex align-items-center gap-2 mb-0 me-1" href="#/">
-          <span>ScamIntel</span>
-          <span class="badge text-bg-secondary fw-normal">PoC Pilot</span>
-        </a>
-        <div class="btn-group btn-group-sm" role="navigation" aria-label="Primary views">
-          <a href="#/" data-nav="home" class="btn btn-outline-secondary">Overview</a>
-          <a href="#/citizen" data-nav="citizen" class="btn btn-outline-secondary">Citizen Portal</a>
-          <a href="#/staff" data-nav="staff" class="btn btn-outline-secondary">Staff Console</a>
-        </div>
+<body>
+  <header class="topbar" role="banner">
+    <a href="#/" class="brand" aria-label="ScamIntel Overview">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          <path d="M12 8v4"></path>
+          <path d="M12 16h.01"></path>
+        </svg>
       </div>
+      <div class="brand-text">
+        <span class="brand-title">ScamIntel <span class="brand-tag">SOC + Citizen</span></span>
+        <span class="brand-sub">Agentic Threat Intake &amp; Investigation</span>
+      </div>
+    </a>
 
-      <div class="d-flex align-items-center gap-2">
-        <span id="user-label" class="small text-body-secondary">Checking session...</span>
-        <a
-          id="nav-signin-btn"
-          href="/.auth/login/aad?post_login_redirect_uri=%2F%3Fview%3Dcitizen"
-          class="btn btn-outline-primary btn-sm"
-          hidden
-        >Sign in</a>
-        <a
-          id="nav-logout-btn"
-          href="/.auth/logout?post_logout_redirect_uri=%2F%3Flogged_out%3D1"
-          class="btn btn-outline-danger btn-sm"
-          hidden
-        >Logout</a>
+    <nav class="nav-tabs" aria-label="Primary Navigation">
+      <a href="#/" class="nav-tab" data-nav="overview" id="nav-overview">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+        Overview
+      </a>
+      <a href="#/citizen" class="nav-tab" data-nav="citizen" id="nav-citizen">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        Citizen Portal
+      </a>
+      <a href="#/staff" class="nav-tab" data-nav="staff" id="nav-staff">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        Staff Console
+        <span class="nav-count" id="nav-triaged-count" hidden>0</span>
+      </a>
+    </nav>
+
+    <div class="topbar-right">
+      <div class="health-pill" id="health-indicator" title="Checking /api/health...">
+        <span class="status-dot" id="health-dot"></span>
+        <span id="health-label">API ...</span>
       </div>
+      <div id="auth-slot"></div>
     </div>
-  </nav>
+  </header>
 
-  <main id="app-shell" class="container py-4 shell-narrow">
-    <div id="logout-banner" class="alert alert-info d-flex justify-content-between align-items-center" role="alert" hidden>
-      <span>You have been logged out. Sign in again to access the Citizen or Staff portal.</span>
-      <button type="button" id="dismiss-logout-btn" class="btn-close" aria-label="Close"></button>
+  <main class="app-main" id="app-root" role="main" aria-live="polite">
+    <div class="empty-state">
+      <span class="spinner"></span>
+      <span>Initializing ScamIntel workspace...</span>
     </div>
-
-    <div id="alert-box" class="alert d-flex justify-content-between align-items-center" role="alert" hidden>
-      <span id="alert-text"></span>
-      <button type="button" id="dismiss-alert-btn" class="btn-close" aria-label="Close"></button>
-    </div>
-
-    <!-- ======================= OVERVIEW / LANDING VIEW ======================= -->
-    <section id="view-home" aria-labelledby="home-heading">
-      <div class="card shadow-sm mb-4">
-        <div class="card-body p-4">
-          <h1 id="home-heading" class="h3 mb-2">ScamIntel Reporting &amp; Investigation</h1>
-          <p class="text-body-secondary mb-4">
-            Submit suspected scam messages, emails, URLs, or phone numbers for automated Threat Intelligence
-            and web investigation, or review triaged reports in the staff console.
-          </p>
-
-          <div class="row g-3">
-            <div class="col-md-6">
-              <div class="card h-100 border-primary-subtle">
-                <div class="card-body d-flex flex-column">
-                  <h2 class="h5">Citizen Portal</h2>
-                  <p class="text-body-secondary small flex-grow-1">
-                    Submit a suspected scam report via web form and track automated triage status.
-                  </p>
-                  <div id="home-citizen-actions" class="d-grid gap-2">
-                    <a
-                      href="/.auth/login/aad?post_login_redirect_uri=%2F%3Fview%3Dcitizen"
-                      class="btn btn-primary"
-                      data-auth-only="guest"
-                    >Sign in as Citizen (Entra ID)</a>
-                    <a
-                      href="#/citizen"
-                      id="home-citizen-open"
-                      class="btn btn-outline-secondary btn-sm"
-                    >Continue to Citizen Portal</a>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div class="col-md-6">
-              <div class="card h-100 border-warning-subtle">
-                <div class="card-body d-flex flex-column">
-                  <h2 class="h5">Staff Triage Console</h2>
-                  <p class="text-body-secondary small flex-grow-1">
-                    Review agent findings, edit verdicts or entity flags, and publish confirmed indicators to Sentinel.
-                  </p>
-                  <div id="home-staff-actions" class="d-grid gap-2">
-                    <a
-                      href="/.auth/login/aad?post_login_redirect_uri=%2F%3Fview%3Dstaff"
-                      class="btn btn-warning"
-                      data-auth-only="guest"
-                    >Sign in as Staff (Entra ID)</a>
-                    <a
-                      href="#/staff"
-                      id="home-staff-open"
-                      class="btn btn-outline-secondary btn-sm"
-                    >Continue to Staff Console</a>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="card shadow-sm">
-        <div class="card-body">
-          <h2 class="h6 text-uppercase text-body-secondary mb-2">Other Intake Channels</h2>
-          <ul class="mb-0 small text-body-secondary">
-            <li><strong>Email:</strong> Forward suspicious emails to the configured Agent 365 notification mailbox.</li>
-            <li><strong>Telegram:</strong> Forward suspicious messages to the ScamIntel Telegram bot.</li>
-          </ul>
-        </div>
-      </div>
-    </section>
-
-    <!-- ======================= CITIZEN PORTAL VIEW ======================= -->
-    <section id="view-citizen" aria-label="Citizen Portal" hidden>
-      <div class="card shadow-sm mb-4">
-        <div class="card-header fw-semibold">Submit Suspected Scam Report</div>
-        <div class="card-body">
-          <form id="report-form">
-            <div class="mb-3">
-              <label for="subject" class="form-label">Subject / Summary (optional)</label>
-              <input
-                type="text"
-                class="form-control"
-                id="subject"
-                placeholder="e.g. Suspicious bank SMS asking to verify account"
-              />
-            </div>
-            <div class="mb-3">
-              <label for="body_text" class="form-label">Message Content, URLs, Phone Numbers, or Email Details</label>
-              <textarea
-                class="form-control"
-                id="body_text"
-                rows="5"
-                required
-                placeholder="Paste the suspicious message, URL, sender email, or phone number here..."
-              ></textarea>
-            </div>
-            <button type="submit" id="submit-btn" class="btn btn-primary">Submit Report</button>
-          </form>
-        </div>
-      </div>
-
-      <div class="card shadow-sm mb-4">
-        <div class="card-header d-flex justify-content-between align-items-center gap-2">
-          <div>
-            <span class="fw-semibold">My Submitted Reports</span>
-            <span class="small text-body-secondary ms-2 d-none d-sm-inline">Auto-refreshes every 10s</span>
-          </div>
-          <button type="button" id="citizen-refresh-btn" class="btn btn-outline-secondary btn-sm">Refresh</button>
-        </div>
-        <div class="table-responsive">
-          <table class="table table-hover align-middle mb-0">
-            <thead>
-              <tr>
-                <th>Received</th>
-                <th>Subject</th>
-                <th>Status</th>
-                <th>Assessment</th>
-                <th>Entities</th>
-              </tr>
-            </thead>
-            <tbody id="citizen-reports-tbody">
-              <tr><td colspan="5" class="text-center text-body-secondary py-4">Loading...</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div id="citizen-detail-card" class="card shadow-sm" hidden>
-        <div class="card-header d-flex justify-content-between align-items-center">
-          <span class="fw-semibold" id="citizen-detail-title">Report Details</span>
-          <button type="button" id="citizen-detail-close" class="btn btn-outline-secondary btn-sm">Close</button>
-        </div>
-        <div id="citizen-detail-body" class="card-body"></div>
-      </div>
-    </section>
-
-    <!-- ======================= STAFF TRIAGE CONSOLE VIEW ======================= -->
-    <section id="view-staff" aria-label="Staff Triage Console" hidden>
-      <div class="row g-4">
-        <div class="col-lg-5">
-          <div class="card shadow-sm">
-            <div class="card-header d-flex justify-content-between align-items-center gap-2">
-              <span class="fw-semibold">Incoming Reports</span>
-              <div class="d-flex gap-2">
-                <select id="status-filter" class="form-select form-select-sm" style="width: auto;" aria-label="Filter by status">
-                  <option value="">All statuses</option>
-                  <option value="investigating">investigating</option>
-                  <option value="triaged">triaged</option>
-                  <option value="committed">committed</option>
-                </select>
-                <button type="button" id="staff-refresh-btn" class="btn btn-outline-secondary btn-sm">Refresh</button>
-              </div>
-            </div>
-            <div class="list-group list-group-flush reports-scroll" id="staff-reports-list">
-              <div class="p-4 text-center text-body-secondary">Loading reports...</div>
-            </div>
-          </div>
-        </div>
-
-        <div class="col-lg-7">
-          <div id="detail-panel" class="card shadow-sm">
-            <div class="card-body text-center text-body-secondary py-5">
-              Select a report from the list to inspect entities, agent rationale, and commit to Sentinel.
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
   </main>
+
+  <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
 
   <script>
     (() => {
       "use strict";
 
-      const TITLES = {
-        home: "ScamIntel — Suspected Scam Reporting & Triage",
-        citizen: "ScamIntel — Citizen Portal",
-        staff: "ScamIntel — Staff Triage Console",
-      };
+      /* ------------------------------------------------------------------ *
+       * Constants & Sample Templates
+       * ------------------------------------------------------------------ */
+      const POST_LOGIN_ROUTE_KEY = "scamintel_post_login_hash";
+      const POLL_INTERVAL_MS = 4000;
 
+      const SAMPLE_TEMPLATES = [
+        {
+          label: "Phishing Parcel SMS",
+          subject: "Suspicious parcel customs fee SMS",
+          body: "Received SMS from +1 (415) 555-0198:\n\"URGENT: Your package #US-948120 is held due to unpaid customs duty ($2.99). Pay within 12h to avoid return: https://post-customs-verify-fee.example-scam.net/pay or contact support@post-customs-verify-fee.example-scam.net\""
+        },
+        {
+          label: "Fake Invoice Email",
+          subject: "Urgent overdue wire transfer request",
+          body: "From: billing-update@vendor-settlement-portal.org\nReply-To: accounts@fast-wire-clear.biz\n\nPlease remit overdue Invoice #INV-88412 ($14,850.00) to our updated settlement portal at http://198.51.100.74/remittance/login immediately. Call +44 20 7946 0921 to confirm payment."
+        },
+        {
+          label: "Account Security Alert",
+          subject: "Microsoft 365 MFA reset notice",
+          body: "Security Notice: Unusual sign-in from 203.0.113.42 detected on your corporate mailbox. Re-validate your credentials immediately at https://login-m365-security-check.com/auth?session=9912 or your account will be suspended."
+        }
+      ];
+
+      // Client-side indicator preview patterns (mirrors app.py extract_entities)
+      const PREVIEW_URL_RE = /https?:\/\/[^\s<>"')\]]+/gi;
+      const PREVIEW_EMAIL_RE = /\b[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}\b/g;
+      const PREVIEW_IPV4_RE = /\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b/g;
+      const PREVIEW_DOMAIN_RE = /\b(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,24}\b/g;
+      const PREVIEW_PHONE_RE = /(?<!\w)(?:\+?\d[\d\s\-().]{6,18}\d)(?!\w)/g;
+
+      /* ------------------------------------------------------------------ *
+       * Application State
+       * ------------------------------------------------------------------ */
       const state = {
-        route: "home",
+        health: "checking", // 'online' | 'offline' | 'checking'
+        authStatus: "loading", // 'loading' | 'authenticated' | 'unauthenticated' | 'error'
+        authError: null,
         user: null,
-        userChecked: false,
-        citizenSelectedReportId: null,
-        staffSelectedReportId: null,
-        citizenPollTimer: null,
-        redirectingToAuth: false,
-        routeToken: 0,
+
+        route: {
+          view: "overview", // 'overview' | 'citizen' | 'staff'
+          reportId: null
+        },
+
+        overview: {
+          myReports: [],
+          staffReports: [],
+          loading: false
+        },
+
+        citizen: {
+          reports: [],
+          loadingList: false,
+          listFilter: "all",
+          search: "",
+          selectedId: null,
+          detail: null,
+          loadingDetail: false,
+          submitting: false,
+          draftSubject: "",
+          draftBody: "",
+          showComposer: true
+        },
+
+        staff: {
+          reports: [],
+          allSummaryCount: { total: 0, triaged: 0, investigating: 0, committed: 0, scam: 0 },
+          loadingList: false,
+          statusFilter: "all", // 'all' | 'triaged' | 'investigating' | 'committed'
+          channelFilter: "all", // 'all' | 'web' | 'email' | 'telegram'
+          verdictFilter: "all", // 'all' | 'suspected_scam' | 'inconclusive' | 'likely_benign' | 'none'
+          search: "",
+          selectedId: null,
+          detail: null,
+          loadingDetail: false,
+          committing: false,
+          dirty: false,
+          lastPublicationBanner: null, // { type, message }
+          draft: {
+            verdict: "inconclusive",
+            rationale: "",
+            entities: {} // id -> { matches, confidence, evidence_ref, flag_for_scamintel }
+          }
+        }
       };
 
-      // DOM references
-      const navContainer = document.getElementById("nav-container");
-      const appShell = document.getElementById("app-shell");
-      const userLabel = document.getElementById("user-label");
-      const navSigninBtn = document.getElementById("nav-signin-btn");
-      const navLogoutBtn = document.getElementById("nav-logout-btn");
-      const logoutBanner = document.getElementById("logout-banner");
-      const alertBox = document.getElementById("alert-box");
-      const alertText = document.getElementById("alert-text");
+      let pollTimer = null;
+      let detailAbortCtrl = null;
+      let listAbortCtrl = null;
 
-      const views = {
-        home: document.getElementById("view-home"),
-        citizen: document.getElementById("view-citizen"),
-        staff: document.getElementById("view-staff"),
-      };
-
-      function esc(str) {
-        return String(str ?? "")
+      /* ------------------------------------------------------------------ *
+       * Escaping & Formatting Helpers
+       * ------------------------------------------------------------------ */
+      function esc(val) {
+        if (val === null || val === undefined) return "";
+        return String(val)
           .replace(/&/g, "&amp;")
           .replace(/</g, "&lt;")
           .replace(/>/g, "&gt;")
@@ -293,670 +1436,2452 @@
           .replace(/'/g, "&#39;");
       }
 
-      function formatDate(iso) {
+      function cssEsc(val) {
+        if (typeof window !== "undefined" && window.CSS && typeof window.CSS.escape === "function") {
+          return window.CSS.escape(String(val));
+        }
+        return String(val).replace(/["\\]/g, "\\$&");
+      }
+
+      function evidenceRefHtml(ref) {
+        if (!ref) return `<span style="color:var(--text-muted);">—</span>`;
+        const trimmed = String(ref).trim();
+        if (/^https?:\/\/[^\s"'<>]+$/i.test(trimmed)) {
+          return `<a href="${esc(trimmed)}" target="_blank" rel="noopener noreferrer nofollow" title="Open external evidence reference in new tab">${esc(trimmed)} &#x2197;</a>`;
+        }
+        return esc(trimmed);
+      }
+
+      function initials(name, email) {
+        const src = (name || email || "U").trim();
+        const parts = src.split(/[\s@._-]+/).filter(Boolean);
+        if (parts.length >= 2) {
+          return (parts[0][0] + parts[1][0]).toUpperCase();
+        }
+        return src.slice(0, 2).toUpperCase();
+      }
+
+      function formatRelativeTime(iso) {
         if (!iso) return "—";
         const d = new Date(iso);
-        return Number.isNaN(d.getTime()) ? String(iso) : d.toLocaleString();
+        if (Number.isNaN(d.getTime())) return String(iso);
+        const diffSec = Math.round((Date.now() - d.getTime()) / 1000);
+        if (diffSec < 5) return "just now";
+        if (diffSec < 60) return `${diffSec}s ago`;
+        const diffMin = Math.floor(diffSec / 60);
+        if (diffMin < 60) return `${diffMin}m ago`;
+        const diffHr = Math.floor(diffMin / 60);
+        if (diffHr < 24) return `${diffHr}h ago`;
+        const diffDay = Math.floor(diffHr / 24);
+        if (diffDay < 14) return `${diffDay}d ago`;
+        return d.toLocaleDateString();
       }
 
-      function verdictBadge(verdict) {
-        if (verdict === "suspected_scam") return '<span class="badge text-bg-danger">suspected_scam</span>';
-        if (verdict === "likely_benign") return '<span class="badge text-bg-success">likely_benign</span>';
-        if (verdict === "inconclusive") return '<span class="badge text-bg-warning">inconclusive</span>';
-        return '<span class="badge text-bg-secondary">pending</span>';
-      }
-
-      function statusBadge(status) {
-        if (status === "committed") return '<span class="badge text-bg-primary">committed</span>';
-        if (status === "triaged") return '<span class="badge text-bg-info">triaged</span>';
-        if (status === "investigating") return '<span class="badge text-bg-warning">investigating</span>';
-        return `<span class="badge text-bg-secondary">${esc(status || "pending")}</span>`;
-      }
-
-      function showAlert(msg, kind = "danger") {
-        alertBox.className = `alert alert-${kind} d-flex justify-content-between align-items-center`;
-        alertText.textContent = msg;
-        alertBox.hidden = false;
-      }
-
-      function hideAlert() {
-        alertBox.hidden = true;
-        alertText.textContent = "";
-      }
-
-      function loginHrefFor(viewName, reportId = null) {
-        const params = new URLSearchParams({ view: viewName });
-        if (viewName === "staff" && reportId) {
-          params.set("report", reportId);
-        }
-        return "/.auth/login/aad?post_login_redirect_uri=" + encodeURIComponent("/?" + params.toString());
-      }
-
-      async function apiFetch(url, opts = {}) {
-        const { redirectOn401 = true, ...fetchOpts } = opts;
-        const headers = { ...(fetchOpts.headers || {}), "X-Requested-With": "XMLHttpRequest" };
-        if (fetchOpts.body && !headers["Content-Type"]) {
-          headers["Content-Type"] = "application/json";
-        }
-        const resp = await fetch(url, { ...fetchOpts, headers });
-        if (resp.status === 401) {
-          state.user = null;
-          state.userChecked = true;
-          renderAuthChrome();
-          if (redirectOn401 && !state.redirectingToAuth) {
-            state.redirectingToAuth = true;
-            const targetView = state.route === "staff" ? "staff" : "citizen";
-            window.location.href = loginHrefFor(
-              targetView,
-              targetView === "staff" ? state.staffSelectedReportId : null
-            );
-          }
-          throw new Error("Authentication required");
-        }
-        const data = await resp.json().catch(() => ({}));
-        if (!resp.ok) {
-          throw new Error(data.error || `HTTP ${resp.status}`);
-        }
-        return data;
-      }
-
-      function renderAuthChrome() {
-        const guestEls = document.querySelectorAll('[data-auth-only="guest"]');
-        const homeCitizenOpen = document.getElementById("home-citizen-open");
-        const homeStaffOpen = document.getElementById("home-staff-open");
-        const signinTarget = state.route === "staff" ? "staff" : "citizen";
-        navSigninBtn.href = loginHrefFor(signinTarget);
-
-        if (state.user) {
-          userLabel.textContent = state.user.display_name || state.user.email || "Authenticated User";
-          navSigninBtn.hidden = true;
-          navLogoutBtn.hidden = false;
-          guestEls.forEach((el) => { el.hidden = true; });
-          homeCitizenOpen.className = "btn btn-primary";
-          homeCitizenOpen.textContent = "Open Citizen Portal";
-          homeStaffOpen.className = "btn btn-warning";
-          homeStaffOpen.textContent = "Open Staff Console";
-        } else {
-          userLabel.textContent = state.userChecked ? "Not signed in" : "Checking session...";
-          navSigninBtn.hidden = !state.userChecked;
-          navLogoutBtn.hidden = true;
-          guestEls.forEach((el) => { el.hidden = false; });
-          homeCitizenOpen.className = "btn btn-outline-secondary btn-sm";
-          homeCitizenOpen.textContent = "Continue to Citizen Portal";
-          homeStaffOpen.className = "btn btn-outline-secondary btn-sm";
-          homeStaffOpen.textContent = "Continue to Staff Console";
-        }
-      }
-
-      async function loadMe({ redirectOn401 = false } = {}) {
-        try {
-          const me = await apiFetch("/api/me", { redirectOn401 });
-          state.user = me;
-          state.userChecked = true;
-          renderAuthChrome();
-          return me;
-        } catch (err) {
-          state.userChecked = true;
-          renderAuthChrome();
-          if (redirectOn401 && err.message !== "Authentication required") {
-            showAlert(err.message);
-          }
-          return null;
-        }
-      }
-
-      // -----------------------------------------------------------------------
-      // Citizen Portal Logic
-      // -----------------------------------------------------------------------
-      async function loadCitizenReports() {
-        const tbody = document.getElementById("citizen-reports-tbody");
-        const token = state.routeToken;
-        try {
-          const data = await apiFetch("/api/reports");
-          if (state.route !== "citizen" || token !== state.routeToken) return;
-          const rows = data.reports || [];
-          if (!rows.length) {
-            tbody.innerHTML = '<tr><td colspan="5" class="text-center text-body-secondary py-4">No reports submitted yet.</td></tr>';
-            return;
-          }
-          tbody.innerHTML = rows.map((r) => `
-            <tr
-              class="report-row-clickable ${r.id === state.citizenSelectedReportId ? "table-active" : ""}"
-              data-citizen-report-id="${esc(r.id)}"
-              title="Click to view report details"
-            >
-              <td class="small text-body-secondary">${esc(formatDate(r.received_at))}</td>
-              <td>${esc(r.subject || "(No subject)")}</td>
-              <td>${statusBadge(r.processing_status)}</td>
-              <td>${verdictBadge(r.assessment)}</td>
-              <td>${esc(r.entity_count ?? 0)}</td>
-            </tr>
-          `).join("");
-        } catch (err) {
-          if (state.route !== "citizen" || token !== state.routeToken) return;
-          tbody.innerHTML = `<tr><td colspan="5" class="text-center text-danger py-4">${esc(err.message)}</td></tr>`;
-        }
-      }
-
-      async function selectCitizenReport(reportId) {
-        state.citizenSelectedReportId = reportId;
-        document.querySelectorAll("#citizen-reports-tbody tr[data-citizen-report-id]").forEach((tr) => {
-          tr.classList.toggle("table-active", tr.getAttribute("data-citizen-report-id") === reportId);
+      function formatFullTime(iso) {
+        if (!iso) return "—";
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return String(iso);
+        return d.toLocaleString(undefined, {
+          year: "numeric",
+          month: "short",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit"
         });
+      }
 
-        const card = document.getElementById("citizen-detail-card");
-        const titleEl = document.getElementById("citizen-detail-title");
-        const bodyEl = document.getElementById("citizen-detail-body");
-        card.hidden = false;
-        titleEl.textContent = "Report Details";
-        bodyEl.innerHTML = '<div class="text-center text-body-secondary py-4">Loading details...</div>';
+      function reportTitle(r) {
+        if (r && r.subject && r.subject.trim()) return r.subject.trim();
+        const body = ((r && r.body_text) || "").replace(/\s+/g, " ").trim();
+        if (!body) return "Untitled Report";
+        return body.length > 68 ? body.slice(0, 68) + "..." : body;
+      }
 
+      function statusBadgeHtml(status) {
+        const s = (status || "pending").toLowerCase();
+        if (s === "investigating" || s === "pending") {
+          const label = s === "pending" ? "Pending" : "Investigating";
+          return `<span class="badge badge-accent"><span class="status-dot pulse"></span>${esc(label)}</span>`;
+        }
+        if (s === "triaged") {
+          return `<span class="badge badge-inconclusive">Triaged · Needs Review</span>`;
+        }
+        if (s === "committed") {
+          return `<span class="badge badge-info">Committed</span>`;
+        }
+        return `<span class="badge badge-neutral">${esc(status)}</span>`;
+      }
+
+      function verdictBadgeHtml(verdict) {
+        if (!verdict) {
+          return `<span class="badge badge-neutral">Awaiting Verdict</span>`;
+        }
+        if (verdict === "suspected_scam") {
+          return `<span class="badge badge-scam">Suspected Scam</span>`;
+        }
+        if (verdict === "likely_benign") {
+          return `<span class="badge badge-benign">Likely Benign</span>`;
+        }
+        if (verdict === "inconclusive") {
+          return `<span class="badge badge-inconclusive">Inconclusive</span>`;
+        }
+        return `<span class="badge badge-neutral">${esc(verdict)}</span>`;
+      }
+
+      function channelBadgeHtml(channel) {
+        const c = (channel || "web").toLowerCase();
+        if (c === "telegram") {
+          return `<span class="badge badge-info badge-mono">TELEGRAM</span>`;
+        }
+        if (c === "email") {
+          return `<span class="badge badge-purple badge-mono">EMAIL · A365</span>`;
+        }
+        return `<span class="badge badge-neutral badge-mono">WEB</span>`;
+      }
+
+      function matchBadgeHtml(matches) {
+        const m = (matches || "none").toLowerCase();
+        if (m === "microsoft_ti") {
+          return `<span class="badge badge-info">Microsoft TI</span>`;
+        }
+        if (m === "scamintel") {
+          return `<span class="badge badge-purple">ScamIntel_CL</span>`;
+        }
+        if (m === "public_web") {
+          return `<span class="badge badge-inconclusive">Public Web</span>`;
+        }
+        return `<span class="badge badge-neutral">No Match</span>`;
+      }
+
+      function confidenceBadgeHtml(conf) {
+        const c = (conf || "medium").toLowerCase();
+        if (c === "high") return `<span class="badge badge-scam badge-mono">HIGH</span>`;
+        if (c === "medium") return `<span class="badge badge-inconclusive badge-mono">MED</span>`;
+        return `<span class="badge badge-neutral badge-mono">LOW</span>`;
+      }
+
+      function extractPreviewIndicators(subject, bodyText) {
+        const text = `${subject || ""}\n${bodyText || ""}`;
+        const seen = new Set();
+        const list = [];
+
+        const add = (type, raw) => {
+          let cleaned = raw.trim().replace(/[.,;:!?]+$/, "");
+          if (type === "domain" || type === "email") cleaned = cleaned.toLowerCase();
+          if (!cleaned) return;
+          const key = `${type}:${cleaned}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            list.push({ type, value: cleaned });
+          }
+        };
+
+        for (const m of text.matchAll(PREVIEW_URL_RE)) {
+          add("url", m[0]);
+          try {
+            const u = new URL(m[0]);
+            if (u.hostname && !/^(?:\d{1,3}\.){3}\d{1,3}$/.test(u.hostname)) {
+              add("domain", u.hostname);
+            }
+          } catch (_) { /* ignore malformed URL */ }
+        }
+        for (const m of text.matchAll(PREVIEW_EMAIL_RE)) {
+          add("email", m[0]);
+          const parts = m[0].split("@");
+          if (parts[1]) add("domain", parts[1]);
+        }
+        for (const m of text.matchAll(PREVIEW_IPV4_RE)) {
+          add("ip", m[0]);
+        }
+        for (const m of text.matchAll(PREVIEW_DOMAIN_RE)) {
+          if (!/^(?:\d{1,3}\.){3}\d{1,3}$/.test(m[0])) {
+            add("domain", m[0]);
+          }
+        }
+        for (const m of text.matchAll(PREVIEW_PHONE_RE)) {
+          const digits = m[0].replace(/\D/g, "");
+          if (digits.length >= 7 && digits.length <= 15) {
+            add("phone", m[0].trim().startsWith("+") ? `+${digits}` : digits);
+          }
+        }
+        return list;
+      }
+
+      /* ------------------------------------------------------------------ *
+       * Vanilla JS AJAX Client (XMLHttpRequest + Promise + Abort support)
+       * ------------------------------------------------------------------ */
+      function ajax(method, url, { body = null, signal = null, expectText = false } = {}) {
+        return new Promise((resolve, reject) => {
+          const xhr = new XMLHttpRequest();
+          xhr.open(method.toUpperCase(), url, true);
+          xhr.withCredentials = true;
+
+          // Required by app.py auth_and_csrf_middleware for mutating requests
+          xhr.setRequestHeader("X-Requested-With", "XMLHttpRequest");
+          xhr.setRequestHeader("Accept", expectText ? "text/plain, */*" : "application/json");
+
+          let payload = null;
+          if (body !== null && body !== undefined) {
+            xhr.setRequestHeader("Content-Type", "application/json; charset=utf-8");
+            payload = JSON.stringify(body);
+          }
+
+          if (signal) {
+            if (signal.aborted) {
+              xhr.abort();
+              const abortErr = new Error("Request aborted");
+              abortErr.name = "AbortError";
+              return reject(abortErr);
+            }
+            signal.addEventListener("abort", () => xhr.abort(), { once: true });
+          }
+
+          xhr.onload = () => {
+            const raw = xhr.responseText || "";
+            let parsed = raw;
+            if (!expectText) {
+              try {
+                parsed = raw ? JSON.parse(raw) : {};
+              } catch (_) {
+                parsed = { raw };
+              }
+            }
+
+            if (xhr.status >= 200 && xhr.status < 300) {
+              resolve({ status: xhr.status, data: parsed });
+            } else {
+              const err = new Error(
+                (parsed && typeof parsed === "object" && parsed.error) ||
+                `HTTP ${xhr.status}`
+              );
+              err.status = xhr.status;
+              err.data = parsed;
+              if (xhr.status === 401 && url.startsWith("/api/") && url !== "/api/health") {
+                state.authStatus = "unauthenticated";
+                state.user = null;
+                renderTopbarAuth();
+              }
+              reject(err);
+            }
+          };
+
+          xhr.onerror = () => {
+            const err = new Error("Network error communicating with ScamIntel backend");
+            err.status = 0;
+            reject(err);
+          };
+
+          xhr.onabort = () => {
+            const err = new Error("Request aborted");
+            err.name = "AbortError";
+            reject(err);
+          };
+
+          xhr.send(payload);
+        });
+      }
+
+      /* ------------------------------------------------------------------ *
+       * Toast Notifications & Clipboard
+       * ------------------------------------------------------------------ */
+      function showToast(message, type = "info", durationMs = 4500) {
+        const stack = document.getElementById("toast-stack");
+        if (!stack) return;
+        const el = document.createElement("div");
+        const cls =
+          type === "error" ? "toast-error" :
+          type === "success" ? "toast-success" :
+          type === "warning" ? "toast-warning" : "";
+        el.className = `toast ${cls}`.trim();
+        el.innerHTML = `
+          <span>${esc(message)}</span>
+          <button type="button" class="btn btn-xs btn-ghost" aria-label="Dismiss">&times;</button>
+        `;
+        const dismiss = () => {
+          if (el.parentNode) el.parentNode.removeChild(el);
+        };
+        el.querySelector("button").addEventListener("click", dismiss);
+        stack.appendChild(el);
+        if (durationMs > 0) {
+          setTimeout(dismiss, durationMs);
+        }
+      }
+
+      async function copyText(text, label = "Copied to clipboard") {
         try {
-          const data = await apiFetch(`/api/reports/${encodeURIComponent(reportId)}`);
-          if (state.citizenSelectedReportId !== reportId) return;
-          const r = data.report;
-          const entities = data.entities || [];
-          const latest = (data.assessments || [])[0] || null;
-          titleEl.textContent = r.subject || "(No subject)";
-          bodyEl.innerHTML = `
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2 small text-body-secondary">
-              <span>Submitted: <strong>${esc(formatDate(r.received_at))}</strong> | Status: ${statusBadge(r.processing_status)}</span>
-              <span>Verdict: ${verdictBadge(r.assessment)}</span>
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+          } else {
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            document.body.removeChild(ta);
+          }
+          showToast(label, "success", 2400);
+        } catch (_) {
+          showToast("Unable to copy automatically", "warning", 2500);
+        }
+      }
+
+      /* ------------------------------------------------------------------ *
+       * Auth & Health Bootstrapping
+       * ------------------------------------------------------------------ */
+      function triggerEasyAuthLogin() {
+        try {
+          sessionStorage.setItem(POST_LOGIN_ROUTE_KEY, window.location.hash || "#/");
+        } catch (_) { /* ignore storage restrictions */ }
+        window.location.href = "/.auth/login/aad?post_login_redirect_uri=" + encodeURIComponent("/");
+      }
+
+      async function checkHealth() {
+        try {
+          const res = await ajax("GET", "/api/health", { expectText: true });
+          state.health = res.data.trim() === "ok" ? "online" : "offline";
+        } catch (_) {
+          state.health = "offline";
+        }
+        renderHealthPill();
+      }
+
+      async function loadCurrentUser() {
+        state.authStatus = "loading";
+        state.authError = null;
+        renderTopbarAuth();
+        try {
+          const res = await ajax("GET", "/api/me");
+          state.user = res.data;
+          state.authStatus = "authenticated";
+          renderTopbarAuth();
+
+          // Restore post-login route if user just returned from Easy Auth
+          try {
+            const savedHash = sessionStorage.getItem(POST_LOGIN_ROUTE_KEY);
+            if (savedHash) {
+              sessionStorage.removeItem(POST_LOGIN_ROUTE_KEY);
+              if (savedHash !== window.location.hash && savedHash.startsWith("#/")) {
+                window.location.hash = savedHash;
+              }
+            }
+          } catch (_) { /* ignore */ }
+        } catch (err) {
+          if (err.status === 401) {
+            state.authStatus = "unauthenticated";
+            state.user = null;
+          } else {
+            state.authStatus = "error";
+            state.authError = err.message || "Failed to load user session";
+          }
+          renderTopbarAuth();
+        }
+      }
+
+      function renderHealthPill() {
+        const dot = document.getElementById("health-dot");
+        const label = document.getElementById("health-label");
+        const pill = document.getElementById("health-indicator");
+        if (!dot || !label || !pill) return;
+
+        dot.className = "status-dot " + (
+          state.health === "online" ? "online" :
+          state.health === "offline" ? "offline" : "pulse"
+        );
+        label.textContent =
+          state.health === "online" ? "API OK" :
+          state.health === "offline" ? "API Offline" : "Checking";
+        pill.title =
+          state.health === "online"
+            ? "GET /api/health returned 200 ok"
+            : "Backend health check failed";
+      }
+
+      function renderTopbarAuth() {
+        const slot = document.getElementById("auth-slot");
+        if (!slot) return;
+
+        if (state.authStatus === "loading") {
+          slot.innerHTML = `<span class="badge badge-neutral"><span class="spinner"></span> Auth...</span>`;
+          return;
+        }
+
+        if (state.authStatus === "authenticated" && state.user) {
+          const u = state.user;
+          const name = u.display_name || "Signed-in User";
+          const email = u.email || u.object_id || "";
+          slot.innerHTML = `
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div class="user-chip" title="Tenant: ${esc(u.tenant_id || "")}">
+                <div class="avatar">${esc(initials(name, email))}</div>
+                <div class="user-meta">
+                  <span class="user-name">${esc(name)}</span>
+                  <span class="user-email">${esc(email)}</span>
+                </div>
+              </div>
+              <a href="/.auth/logout?post_logout_redirect_uri=%2F" class="btn btn-sm btn-ghost" title="Sign out of Entra Easy Auth">Sign out</a>
             </div>
-            <pre class="p-3 rounded border bg-body-tertiary mb-3 report-body-pre">${esc(r.body_text)}</pre>
-            ${latest ? `
-              <div class="mb-3">
-                <h3 class="h6 mb-1">Latest Triage Summary</h3>
-                <div class="p-3 rounded border bg-body-tertiary small report-body-pre">${esc(latest.rationale)}</div>
-              </div>
-            ` : ""}
-            <h3 class="h6 mb-2">Extracted Entities (${entities.length})</h3>
-            ${entities.length ? `
-              <div class="table-responsive">
-                <table class="table table-sm align-middle mb-0">
-                  <thead>
-                    <tr>
-                      <th>Type</th>
-                      <th>Value</th>
-                      <th>Match</th>
-                      <th>Confidence</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    ${entities.map((e) => `
-                      <tr>
-                        <td><code>${esc(e.type)}</code></td>
-                        <td class="text-break">${esc(e.value)}</td>
-                        <td><span class="badge text-bg-secondary">${esc(e.matches)}</span></td>
-                        <td>${esc(e.confidence)}</td>
-                      </tr>
-                    `).join("")}
-                  </tbody>
-                </table>
-              </div>
-            ` : '<div class="small text-body-secondary">No entities extracted.</div>'}
           `;
-        } catch (err) {
-          bodyEl.innerHTML = `<div class="text-danger">${esc(err.message)}</div>`;
+          return;
+        }
+
+        slot.innerHTML = `
+          <button type="button" class="btn btn-sm btn-primary" id="topbar-login-btn">
+            Sign in with Entra ID
+          </button>
+        `;
+        const btn = document.getElementById("topbar-login-btn");
+        if (btn) btn.addEventListener("click", triggerEasyAuthLogin);
+      }
+
+      function updateNavBadge(reports) {
+        const badge = document.getElementById("nav-triaged-count");
+        if (!badge || !Array.isArray(reports)) return;
+        const triagedCount = reports.filter(r => r.processing_status === "triaged").length;
+        if (triagedCount > 0) {
+          badge.textContent = String(triagedCount);
+          badge.hidden = false;
+        } else {
+          badge.hidden = true;
         }
       }
 
-      function startCitizenPolling() {
-        stopCitizenPolling();
-        state.citizenPollTimer = window.setInterval(() => {
-          if (state.route === "citizen" && !document.hidden) {
-            loadCitizenReports();
-          }
-        }, 10000);
-      }
-
-      function stopCitizenPolling() {
-        if (state.citizenPollTimer !== null) {
-          window.clearInterval(state.citizenPollTimer);
-          state.citizenPollTimer = null;
+      /* ------------------------------------------------------------------ *
+       * Hash Router (#/, #/citizen, #/citizen/:id, #/staff, #/staff/:id)
+       * ------------------------------------------------------------------ */
+      function parseHash(hashStr) {
+        const raw = (hashStr || "#/").replace(/^#/, "");
+        const parts = raw.split("/").filter(Boolean);
+        if (parts.length === 0) {
+          return { view: "overview", reportId: null };
         }
+        const section = parts[0].toLowerCase();
+        const id = parts[1] ? decodeURIComponent(parts[1]) : null;
+        if (section === "citizen") {
+          return { view: "citizen", reportId: id };
+        }
+        if (section === "staff") {
+          return { view: "staff", reportId: id };
+        }
+        return { view: "overview", reportId: null };
       }
 
-      // -----------------------------------------------------------------------
-      // Staff Triage Console Logic
-      // -----------------------------------------------------------------------
-      function highlightSelectedStaffItem() {
-        document.querySelectorAll("#staff-reports-list button[data-report-id]").forEach((btn) => {
-          btn.classList.toggle("active", btn.getAttribute("data-report-id") === state.staffSelectedReportId);
+      function syncNavTabs() {
+        document.querySelectorAll(".nav-tab").forEach(tab => {
+          const target = tab.getAttribute("data-nav");
+          tab.classList.toggle("active", target === state.route.view);
         });
       }
 
-      async function loadStaffReports() {
-        const listEl = document.getElementById("staff-reports-list");
-        const status = document.getElementById("status-filter").value;
-        const token = state.routeToken;
+      async function handleRouteChange() {
+        stopPolling();
+        const prevView = state.route.view;
+        const next = parseHash(window.location.hash);
+        state.route = next;
+        syncNavTabs();
+
+        if (next.view === "overview") {
+          await enterOverview();
+        } else if (next.view === "citizen") {
+          if (next.reportId) {
+            state.citizen.selectedId = next.reportId;
+          }
+          await enterCitizen(prevView !== "citizen");
+        } else if (next.view === "staff") {
+          if (next.reportId && next.reportId !== state.staff.selectedId) {
+            state.staff.selectedId = next.reportId;
+            state.staff.dirty = false;
+            state.staff.lastPublicationBanner = null;
+          }
+          await enterStaff(prevView !== "staff");
+        }
+      }
+
+      /* ------------------------------------------------------------------ *
+       * Polling for Active Background Triage
+       * ------------------------------------------------------------------ */
+      function stopPolling() {
+        if (pollTimer) {
+          clearInterval(pollTimer);
+          pollTimer = null;
+        }
+      }
+
+      function ensurePollingIfNeeded() {
+        stopPolling();
+        if (state.authStatus !== "authenticated") return;
+
+        const hasActiveCitizen =
+          state.route.view === "citizen" &&
+          (
+            state.citizen.reports.some(r => r.processing_status === "investigating" || r.processing_status === "pending") ||
+            (state.citizen.detail && ["investigating", "pending"].includes(state.citizen.detail.report.processing_status))
+          );
+
+        const hasActiveStaff =
+          state.route.view === "staff" &&
+          (
+            state.staff.reports.some(r => r.processing_status === "investigating" || r.processing_status === "pending") ||
+            (state.staff.detail && ["investigating", "pending"].includes(state.staff.detail.report.processing_status))
+          );
+
+        if (!hasActiveCitizen && !hasActiveStaff) return;
+
+        pollTimer = setInterval(async () => {
+          if (document.hidden) return;
+          if (state.route.view === "citizen") {
+            await refreshCitizenSilent();
+          } else if (state.route.view === "staff") {
+            await refreshStaffSilent();
+          }
+        }, POLL_INTERVAL_MS);
+      }
+
+      /* ------------------------------------------------------------------ *
+       * Unauthenticated / Error Gate Component
+       * ------------------------------------------------------------------ */
+      function renderAuthGate(portalName, description) {
+        const root = document.getElementById("app-root");
+        const isErr = state.authStatus === "error";
+        root.innerHTML = `
+          <div class="card" style="max-width:640px;margin:36px auto;">
+            <div class="card-body" style="padding:32px;text-align:center;">
+              <div class="empty-icon" style="margin:0 auto 14px;">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+              </div>
+              <h2 style="margin:0 0 8px;font-size:19px;">${isErr ? "Backend Connection Error" : `Sign in to access ${esc(portalName)}`}</h2>
+              <p style="margin:0 auto 20px;max-width:480px;color:var(--text-secondary);">
+                ${isErr
+                  ? esc(state.authError || "Could not verify your session with /api/me.")
+                  : esc(description)}
+              </p>
+              <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
+                ${!isErr ? `
+                  <button type="button" class="btn btn-primary" id="gate-login-btn">
+                    Sign in with Microsoft Entra ID
+                  </button>
+                ` : ""}
+                <button type="button" class="btn" id="gate-retry-btn">
+                  Retry Session Check
+                </button>
+                <a href="#/" class="btn btn-ghost">Back to Overview</a>
+              </div>
+            </div>
+          </div>
+        `;
+        const loginBtn = document.getElementById("gate-login-btn");
+        if (loginBtn) loginBtn.addEventListener("click", triggerEasyAuthLogin);
+        const retryBtn = document.getElementById("gate-retry-btn");
+        if (retryBtn) {
+          retryBtn.addEventListener("click", async () => {
+            await loadCurrentUser();
+            await handleRouteChange();
+          });
+        }
+      }
+
+      /* ------------------------------------------------------------------ *
+       * VIEW 1: OVERVIEW (#/)
+       * ------------------------------------------------------------------ */
+      async function enterOverview() {
+        renderOverview();
+        if (state.authStatus === "authenticated") {
+          state.overview.loading = true;
+          renderOverview();
+          try {
+            const [myRes, staffRes] = await Promise.all([
+              ajax("GET", "/api/reports"),
+              ajax("GET", "/api/staff/reports")
+            ]);
+            state.overview.myReports = (myRes.data && myRes.data.reports) || [];
+            state.overview.staffReports = (staffRes.data && staffRes.data.reports) || [];
+            updateNavBadge(state.overview.staffReports);
+          } catch (err) {
+            if (err.name !== "AbortError" && err.status !== 401) {
+              showToast(`Could not load overview metrics: ${err.message}`, "warning");
+            }
+          } finally {
+            state.overview.loading = false;
+            if (state.route.view === "overview") renderOverview();
+          }
+        }
+      }
+
+      function renderOverview() {
+        const root = document.getElementById("app-root");
+        const authed = state.authStatus === "authenticated";
+        const staffList = state.overview.staffReports || [];
+        const myList = state.overview.myReports || [];
+
+        const totalCount = staffList.length;
+        const triagedCount = staffList.filter(r => r.processing_status === "triaged").length;
+        const activeCount = staffList.filter(r => r.processing_status === "investigating" || r.processing_status === "pending").length;
+        const scamCount = staffList.filter(r => r.assessment === "suspected_scam").length;
+        const recentReports = staffList.slice(0, 6);
+
+        root.innerHTML = `
+          <section class="hero-banner">
+            <div class="hero-copy">
+              <div class="hero-eyebrow">
+                <span>MULTI-CHANNEL SCAM INTELLIGENCE</span>
+                <span>&bull;</span>
+                <span>WEB &middot; EMAIL (A365) &middot; TELEGRAM</span>
+              </div>
+              <h1 class="hero-title">Citizen Scam Reporting &amp; Agentic Threat Triage</h1>
+              <p class="hero-desc">
+                ScamIntel ingests suspected scam submissions across Web, Microsoft 365 Agent Email notifications, and Telegram,
+                extracts network observables, correlates against Microsoft Sentinel <code class="mono">ThreatIntelIndicators</code>
+                and <code class="mono">ScamIntel_CL</code>, enriches unmatched entities via DNS/DNSBL and AI web search,
+                and equips analysts to commit verified indicators back to Sentinel.
+              </p>
+              <div class="hero-actions">
+                <a href="#/citizen" class="btn btn-primary">
+                  Submit or Track a Scam Report
+                </a>
+                <a href="#/staff" class="btn">
+                  Open Staff Investigation Console
+                </a>
+                ${!authed ? `
+                  <button type="button" class="btn btn-ghost" id="hero-signin-btn">
+                    Sign in via Entra Easy Auth &rarr;
+                  </button>
+                ` : ""}
+              </div>
+            </div>
+          </section>
+
+          ${authed ? `
+            <section class="kpi-grid" aria-label="Operational Metrics">
+              <div class="kpi-card">
+                <div class="kpi-label">
+                  <span>Recent Intake Queue</span>
+                  <span class="badge badge-neutral badge-mono">ALL CHANNELS</span>
+                </div>
+                <div class="kpi-value">${state.overview.loading && !totalCount ? "..." : totalCount}</div>
+                <div class="kpi-foot">Web, Email (A365), and Telegram reports</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">
+                  <span>Awaiting Staff Review</span>
+                  <span class="badge badge-inconclusive badge-mono">TRIAGED</span>
+                </div>
+                <div class="kpi-value" style="color:var(--warning);">${state.overview.loading && !totalCount ? "..." : triagedCount}</div>
+                <div class="kpi-foot">Automated triage complete, pending verdict</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">
+                  <span>Active Investigations</span>
+                  <span class="badge badge-accent badge-mono">LIVE</span>
+                </div>
+                <div class="kpi-value" style="color:var(--accent);">${state.overview.loading && !totalCount ? "..." : activeCount}</div>
+                <div class="kpi-foot">Background enrichment &amp; agent analysis</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">
+                  <span>Suspected Scams</span>
+                  <span class="badge badge-scam badge-mono">HIGH RISK</span>
+                </div>
+                <div class="kpi-value" style="color:var(--danger);">${state.overview.loading && !totalCount ? "..." : scamCount}</div>
+                <div class="kpi-foot">Flagged by TI, ScamIntel_CL, or staff</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">
+                  <span>My Web Submissions</span>
+                  <span class="badge badge-info badge-mono">CITIZEN</span>
+                </div>
+                <div class="kpi-value">${state.overview.loading && !myList.length ? "..." : myList.length}</div>
+                <div class="kpi-foot">Submitted under your Entra identity</div>
+              </div>
+            </section>
+          ` : `
+            <div class="inline-alert" style="margin-bottom:20px;">
+              <div>
+                <strong>Browse mode (unauthenticated):</strong>
+                Sign in with Microsoft Entra ID to submit suspected scam reports in the Citizen Portal or review cross-channel queues in the Staff Console.
+              </div>
+              <button type="button" class="btn btn-sm btn-primary" id="banner-signin-btn">Sign in</button>
+            </div>
+          `}
+
+          <section class="portal-cards">
+            <div class="portal-card">
+              <div>
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+                  <span class="badge badge-accent badge-mono">#/citizen</span>
+                  <span style="font-size:12px;color:var(--text-muted);">Citizen Intake</span>
+                </div>
+                <h2 style="margin:0 0 6px;font-size:17px;">Citizen Scam Reporting Portal</h2>
+                <p style="margin:0;color:var(--text-secondary);font-size:13px;">
+                  Paste suspicious SMS messages, phishing emails, fraudulent URLs, or impersonation attempts.
+                  Watch automated observable extraction and triage assessments update in real time.
+                </p>
+              </div>
+              <div>
+                <a href="#/citizen" class="btn btn-primary">Launch Citizen Portal &rarr;</a>
+              </div>
+            </div>
+
+            <div class="portal-card">
+              <div>
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+                  <span class="badge badge-purple badge-mono">#/staff</span>
+                  <span style="font-size:12px;color:var(--text-muted);">Analyst Workbench</span>
+                </div>
+                <h2 style="margin:0 0 6px;font-size:17px;">Staff Investigation &amp; Publication Console</h2>
+                <p style="margin:0;color:var(--text-secondary);font-size:13px;">
+                  Filter cross-channel intake across Web, Email, and Telegram. Inspect extracted entities, refine match sources,
+                  flag malicious indicators, and commit final verdicts to publish into Sentinel <code class="mono">ScamIntel_CL</code>.
+                </p>
+              </div>
+              <div>
+                <a href="#/staff" class="btn">Open Staff Console &rarr;</a>
+              </div>
+            </div>
+          </section>
+
+          <div class="overview-columns">
+            <section class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">End-to-End Investigation Pipeline</h2>
+                  <p class="card-subtitle">Automated deterministic lookups + Azure AI Foundry agent enrichment + human-in-the-loop review</p>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="pipeline-steps">
+                  <div class="pipeline-step">
+                    <div class="step-num">01 / Intake</div>
+                    <div class="step-title">Multi-Channel Capture</div>
+                    <div class="step-body">
+                      Reports enter via the authenticated Web SPA, forwarded M365 Agent emails, or the Telegram webhook and are stored in PostgreSQL.
+                    </div>
+                    <div class="step-tags">
+                      <span class="badge badge-neutral badge-mono">Web</span>
+                      <span class="badge badge-purple badge-mono">Email</span>
+                      <span class="badge badge-info badge-mono">Telegram</span>
+                    </div>
+                  </div>
+
+                  <div class="pipeline-step">
+                    <div class="step-num">02 / Triage</div>
+                    <div class="step-title">Correlate &amp; Enrich</div>
+                    <div class="step-body">
+                      Extracts URLs, domains, emails, IPv4s, and phones; resolves DNS; queries <code class="mono">ThreatIntelIndicators</code> &amp; <code class="mono">ScamIntel_CL</code>; runs DNSBL &amp; MCP web search.
+                    </div>
+                    <div class="step-tags">
+                      <span class="badge badge-info badge-mono">MDTI</span>
+                      <span class="badge badge-purple badge-mono">DNSBL</span>
+                      <span class="badge badge-accent badge-mono">Foundry Agent</span>
+                    </div>
+                  </div>
+
+                  <div class="pipeline-step">
+                    <div class="step-num">03 / Commit</div>
+                    <div class="step-title">Review &amp; Publish</div>
+                    <div class="step-body">
+                      Analysts validate entity evidence, record a versioned assessment, and publish confirmed scam indicators to Sentinel via Logs Ingestion DCR.
+                    </div>
+                    <div class="step-tags">
+                      <span class="badge badge-scam badge-mono">ScamIntel_CL</span>
+                      <span class="badge badge-benign badge-mono">Versioned Audit</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Recent Cross-Channel Activity</h2>
+                  <p class="card-subtitle">${authed ? "Latest reports across Web, Email, and Telegram" : "Sign in to view live intake feed"}</p>
+                </div>
+                ${authed ? `<a href="#/staff" class="btn btn-xs">View All</a>` : ""}
+              </div>
+              <div class="card-body" style="padding:0;">
+                ${!authed ? `
+                  <div class="empty-state" style="padding:28px 18px;">
+                    <span>Authenticate with Entra ID to inspect live reports.</span>
+                  </div>
+                ` : recentReports.length === 0 ? `
+                  <div class="empty-state" style="padding:28px 18px;">
+                    <span>${state.overview.loading ? "Loading recent reports..." : "No reports submitted yet."}</span>
+                  </div>
+                ` : `
+                  <div>
+                    ${recentReports.map(r => `
+                      <a href="#/staff/${encodeURIComponent(r.id)}" class="queue-item" style="text-decoration:none;">
+                        <div class="queue-item-top">
+                          <span class="queue-subject">${esc(reportTitle(r))}</span>
+                          <span style="font-size:11px;color:var(--text-muted);white-space:nowrap;">${esc(formatRelativeTime(r.received_at))}</span>
+                        </div>
+                        <div class="queue-badges">
+                          ${channelBadgeHtml(r.channel)}
+                          ${statusBadgeHtml(r.processing_status)}
+                          ${verdictBadgeHtml(r.assessment)}
+                          <span class="badge badge-neutral badge-mono">${Number(r.entity_count || 0)} IOC</span>
+                        </div>
+                      </a>
+                    `).join("")}
+                  </div>
+                `}
+              </div>
+            </section>
+          </div>
+        `;
+
+        const heroLogin = document.getElementById("hero-signin-btn");
+        if (heroLogin) heroLogin.addEventListener("click", triggerEasyAuthLogin);
+        const bannerLogin = document.getElementById("banner-signin-btn");
+        if (bannerLogin) bannerLogin.addEventListener("click", triggerEasyAuthLogin);
+      }
+
+      /* ------------------------------------------------------------------ *
+       * VIEW 2: CITIZEN PORTAL (#/citizen & #/citizen/:id)
+       * ------------------------------------------------------------------ */
+      async function enterCitizen(initialEnter = false) {
+        if (state.authStatus === "loading") {
+          await loadCurrentUser();
+        }
+        if (state.authStatus !== "authenticated") {
+          renderAuthGate(
+            "the Citizen Scam Reporting Portal",
+            "Authenticate with Microsoft Entra ID to submit suspected scam messages and track automated triage results."
+          );
+          return;
+        }
+
+        const shellMounted = Boolean(document.getElementById("citizen-queue-list"));
+        if (!shellMounted) {
+          renderCitizenShell();
+        }
+        if (initialEnter || state.citizen.reports.length === 0) {
+          await fetchCitizenReports();
+        }
+
+        if (state.citizen.selectedId) {
+          state.citizen.showComposer = false;
+          renderCitizenListOnly();
+          await fetchCitizenDetail(state.citizen.selectedId);
+        } else {
+          renderCitizenListOnly();
+          renderCitizenRightPane();
+        }
+
+        ensurePollingIfNeeded();
+      }
+
+      async function fetchCitizenReports() {
+        state.citizen.loadingList = true;
+        renderCitizenListOnly();
         try {
-          const url = status
-            ? `/api/staff/reports?status=${encodeURIComponent(status)}`
-            : "/api/staff/reports";
-          const data = await apiFetch(url);
-          if (state.route !== "staff" || token !== state.routeToken) return;
-          const rows = data.reports || [];
-          if (!rows.length) {
-            listEl.innerHTML = '<div class="p-4 text-center text-body-secondary">No reports found.</div>';
+          const res = await ajax("GET", "/api/reports");
+          state.citizen.reports = (res.data && res.data.reports) || [];
+        } catch (err) {
+          if (err.name !== "AbortError" && err.status !== 401) {
+            showToast(`Failed to load your reports: ${err.message}`, "error");
+          }
+        } finally {
+          state.citizen.loadingList = false;
+          if (state.route.view === "citizen") {
+            renderCitizenListOnly();
+            ensurePollingIfNeeded();
+          }
+        }
+      }
+
+      async function fetchCitizenDetail(reportId, { silent = false } = {}) {
+        if (!reportId) return;
+        if (detailAbortCtrl) detailAbortCtrl.abort();
+        detailAbortCtrl = new AbortController();
+
+        if (!silent) {
+          state.citizen.loadingDetail = true;
+          renderCitizenRightPane();
+        }
+
+        try {
+          const res = await ajax("GET", `/api/reports/${encodeURIComponent(reportId)}`, {
+            signal: detailAbortCtrl.signal
+          });
+          state.citizen.detail = res.data;
+        } catch (err) {
+          if (err.name === "AbortError") return;
+          if (!silent) {
+            state.citizen.detail = null;
+            showToast(`Could not load report detail: ${err.message}`, "error");
+          }
+        } finally {
+          state.citizen.loadingDetail = false;
+          if (state.route.view === "citizen") {
+            renderCitizenRightPane();
+            ensurePollingIfNeeded();
+          }
+        }
+      }
+
+      async function refreshCitizenSilent() {
+        try {
+          const res = await ajax("GET", "/api/reports");
+          const prevStatusMap = new Map(state.citizen.reports.map(r => [r.id, r.processing_status]));
+          state.citizen.reports = (res.data && res.data.reports) || [];
+          renderCitizenListOnly();
+
+          for (const r of state.citizen.reports) {
+            const prev = prevStatusMap.get(r.id);
+            if ((prev === "investigating" || prev === "pending") && r.processing_status === "triaged") {
+              showToast(`Automated triage finished for "${reportTitle(r)}"`, "success");
+            }
+          }
+
+          if (state.citizen.selectedId && !state.citizen.showComposer) {
+            await fetchCitizenDetail(state.citizen.selectedId, { silent: true });
+          }
+          ensurePollingIfNeeded();
+        } catch (_) { /* silent background poll */ }
+      }
+
+      function filteredCitizenReports() {
+        const q = state.citizen.search.trim().toLowerCase();
+        return state.citizen.reports.filter(r => {
+          if (state.citizen.listFilter !== "all") {
+            if (state.citizen.listFilter === "investigating") {
+              if (r.processing_status !== "investigating" && r.processing_status !== "pending") return false;
+            } else if (r.processing_status !== state.citizen.listFilter) {
+              return false;
+            }
+          }
+          if (q) {
+            const hay = `${r.subject || ""} ${r.body_text || ""} ${r.id || ""} ${r.assessment || ""}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+      }
+
+      function renderCitizenShell() {
+        const root = document.getElementById("app-root");
+        root.innerHTML = `
+          <div class="workbench">
+            <aside class="card queue-panel" aria-label="My Submitted Reports">
+              <div class="card-header" style="padding:13px 15px;">
+                <div>
+                  <h2 class="card-title">My Reports</h2>
+                  <p class="card-subtitle">Submitted from your account</p>
+                </div>
+                <div style="display:flex;gap:6px;">
+                  <button type="button" class="btn btn-sm btn-primary" id="citizen-new-btn">
+                    + New Report
+                  </button>
+                  <button type="button" class="btn btn-sm" id="citizen-refresh-btn" title="Refresh reports">
+                    &#x21bb;
+                  </button>
+                </div>
+              </div>
+
+              <div class="queue-controls">
+                <input
+                  type="search"
+                  class="input input-sm"
+                  id="citizen-search-input"
+                  placeholder="Search subject, text, or report ID..."
+                  value="${esc(state.citizen.search)}"
+                />
+                <div class="filter-pills" id="citizen-filter-pills">
+                  ${[
+                    ["all", "All"],
+                    ["investigating", "Investigating"],
+                    ["triaged", "Triaged"],
+                    ["committed", "Reviewed"]
+                  ].map(([val, label]) => `
+                    <button type="button" class="filter-pill ${state.citizen.listFilter === val ? "active" : ""}" data-filter="${val}">
+                      ${esc(label)}
+                    </button>
+                  `).join("")}
+                </div>
+              </div>
+
+              <div class="queue-list" id="citizen-queue-list"></div>
+            </aside>
+
+            <section id="citizen-right-pane"></section>
+          </div>
+        `;
+
+        document.getElementById("citizen-new-btn").addEventListener("click", () => {
+          state.citizen.showComposer = true;
+          state.citizen.selectedId = null;
+          if (window.location.hash !== "#/citizen") {
+            history.replaceState(null, "", "#/citizen");
+            state.route = { view: "citizen", reportId: null };
+          }
+          renderCitizenListOnly();
+          renderCitizenRightPane();
+        });
+
+        document.getElementById("citizen-refresh-btn").addEventListener("click", async () => {
+          await fetchCitizenReports();
+          if (state.citizen.selectedId && !state.citizen.showComposer) {
+            await fetchCitizenDetail(state.citizen.selectedId);
+          }
+          showToast("Reports refreshed", "info", 2000);
+        });
+
+        document.getElementById("citizen-search-input").addEventListener("input", e => {
+          state.citizen.search = e.target.value;
+          renderCitizenListOnly();
+        });
+
+        document.getElementById("citizen-filter-pills").addEventListener("click", e => {
+          const btn = e.target.closest("[data-filter]");
+          if (!btn) return;
+          state.citizen.listFilter = btn.getAttribute("data-filter");
+          document.querySelectorAll("#citizen-filter-pills .filter-pill").forEach(el => {
+            el.classList.toggle("active", el.getAttribute("data-filter") === state.citizen.listFilter);
+          });
+          renderCitizenListOnly();
+        });
+
+        renderCitizenListOnly();
+        renderCitizenRightPane();
+      }
+
+      function renderCitizenListOnly() {
+        const container = document.getElementById("citizen-queue-list");
+        if (!container) return;
+
+        if (state.citizen.loadingList && state.citizen.reports.length === 0) {
+          container.innerHTML = `
+            <div class="empty-state">
+              <span class="spinner"></span>
+              <span>Loading your submitted reports...</span>
+            </div>
+          `;
+          return;
+        }
+
+        const list = filteredCitizenReports();
+        if (list.length === 0) {
+          container.innerHTML = `
+            <div class="empty-state">
+              <span>${state.citizen.reports.length === 0 ? "You haven't submitted any reports yet." : "No reports match your filter."}</span>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = list.map(r => {
+          const selected = !state.citizen.showComposer && state.citizen.selectedId === r.id;
+          return `
+            <div class="queue-item ${selected ? "selected" : ""}" data-report-id="${esc(r.id)}">
+              <div class="queue-item-top">
+                <span class="queue-subject">${esc(reportTitle(r))}</span>
+                <span style="font-size:11px;color:var(--text-muted);white-space:nowrap;" title="${esc(formatFullTime(r.received_at))}">
+                  ${esc(formatRelativeTime(r.received_at))}
+                </span>
+              </div>
+              <div class="queue-snippet">${esc(r.body_text || "")}</div>
+              <div class="queue-meta">
+                <div class="queue-badges">
+                  ${statusBadgeHtml(r.processing_status)}
+                  ${verdictBadgeHtml(r.assessment)}
+                </div>
+                <span class="mono" style="font-size:11px;">${Number(r.entity_count || 0)} IOC</span>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        container.querySelectorAll("[data-report-id]").forEach(item => {
+          item.addEventListener("click", () => {
+            const id = item.getAttribute("data-report-id");
+            state.citizen.showComposer = false;
+            state.citizen.selectedId = id;
+            window.location.hash = `#/citizen/${encodeURIComponent(id)}`;
+          });
+        });
+      }
+
+      function renderCitizenRightPane() {
+        const pane = document.getElementById("citizen-right-pane");
+        if (!pane) return;
+
+        if (state.citizen.showComposer || !state.citizen.selectedId) {
+          renderCitizenComposer(pane);
+          return;
+        }
+
+        if (state.citizen.loadingDetail && (!state.citizen.detail || state.citizen.detail.report.id !== state.citizen.selectedId)) {
+          pane.innerHTML = `
+            <div class="card">
+              <div class="empty-state">
+                <span class="spinner"></span>
+                <span>Loading report details &amp; triage assessment...</span>
+              </div>
+            </div>
+          `;
+          return;
+        }
+
+        if (!state.citizen.detail || !state.citizen.detail.report) {
+          pane.innerHTML = `
+            <div class="card">
+              <div class="empty-state">
+                <span>Report not found or inaccessible.</span>
+                <button type="button" class="btn btn-sm btn-primary" id="citizen-empty-new">Submit a New Report</button>
+              </div>
+            </div>
+          `;
+          const btn = document.getElementById("citizen-empty-new");
+          if (btn) btn.addEventListener("click", () => {
+            state.citizen.showComposer = true;
+            state.citizen.selectedId = null;
+            renderCitizenRightPane();
+          });
+          return;
+        }
+
+        const { report, entities = [], assessments = [] } = state.citizen.detail;
+        const isInvestigating = report.processing_status === "investigating" || report.processing_status === "pending";
+        const bannerClass =
+          isInvestigating ? "investigating" :
+          report.assessment === "suspected_scam" ? "scam" :
+          report.assessment === "likely_benign" ? "benign" : "inconclusive";
+
+        const guidanceText =
+          isInvestigating
+            ? "Automated triage is extracting indicators, querying Microsoft Sentinel Threat Intelligence, and checking domain reputation. This view updates automatically."
+            : report.assessment === "suspected_scam"
+              ? "Warning: Indicators or content in this submission match suspected scam or malicious activity. Do not click links, reply, call listed numbers, or send funds."
+              : report.assessment === "likely_benign"
+                ? "Automated or staff checks found consistent signs of legitimacy and no known threat indicators. Remain cautious with unexpected requests."
+                : "Available evidence is currently inconclusive. Treat unsolicited payment, credential, or urgency requests with caution while staff review is pending.";
+
+        pane.innerHTML = `
+          <div class="detail-stack">
+            <div class="verdict-banner ${bannerClass}">
+              <div style="max-width:720px;">
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+                  ${statusBadgeHtml(report.processing_status)}
+                  ${verdictBadgeHtml(report.assessment)}
+                  ${report.processing_status === "triaged" ? `<span class="badge badge-neutral">Staff Review Pending</span>` : ""}
+                  ${report.processing_status === "committed" ? `<span class="badge badge-benign">Staff Verified</span>` : ""}
+                </div>
+                <div style="font-weight:600;font-size:15px;margin-bottom:4px;">${esc(reportTitle(report))}</div>
+                <div style="font-size:13px;color:var(--text-secondary);">${esc(guidanceText)}</div>
+              </div>
+              <div style="display:flex;gap:8px;">
+                <button type="button" class="btn btn-sm" id="citizen-detail-refresh">
+                  &#x21bb; Refresh
+                </button>
+                <button type="button" class="btn btn-sm btn-primary" id="citizen-detail-compose">
+                  + Report Another
+                </button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title">Submission Details</h3>
+                <button type="button" class="btn btn-xs" id="copy-citizen-id" data-copy="${esc(report.id)}">
+                  Copy ID
+                </button>
+              </div>
+              <div class="card-body" style="display:flex;flex-direction:column;gap:14px;">
+                <div class="meta-grid">
+                  <div class="meta-item">
+                    <span class="meta-key">Report UUID</span>
+                    <span class="meta-val mono" title="${esc(report.id)}">${esc(report.id)}</span>
+                  </div>
+                  <div class="meta-item">
+                    <span class="meta-key">Received</span>
+                    <span class="meta-val">${esc(formatFullTime(report.received_at))}</span>
+                  </div>
+                  <div class="meta-item">
+                    <span class="meta-key">Last Updated</span>
+                    <span class="meta-val">${esc(formatFullTime(report.updated_at))}</span>
+                  </div>
+                  <div class="meta-item">
+                    <span class="meta-key">Channel</span>
+                    <span class="meta-val">${channelBadgeHtml(report.channel)}</span>
+                  </div>
+                </div>
+
+                <div>
+                  <div class="form-label">
+                    <span>Submitted Message Content</span>
+                    <span class="form-hint">Rendered as inert plain text</span>
+                  </div>
+                  <div class="raw-body-box">${esc(report.body_text)}</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Extracted Indicators (${entities.length})</h3>
+                  <p class="card-subtitle">URLs, domains, emails, IPv4 addresses, and phone numbers analyzed during triage</p>
+                </div>
+              </div>
+              <div class="card-body" style="padding:${entities.length ? "0" : "18px"};">
+                ${entities.length === 0 ? `
+                  <div class="empty-state" style="padding:24px;">
+                    <span>${isInvestigating ? "Extracting observables from submission..." : "No structured network or phone indicators were extracted from this text."}</span>
+                  </div>
+                ` : `
+                  <div class="table-wrap" style="border:none;border-radius:0;">
+                    <table class="data-table">
+                      <thead>
+                        <tr>
+                          <th>Type</th>
+                          <th>Observable Value (Defanged View)</th>
+                          <th>Intel Match</th>
+                          <th>Confidence</th>
+                          <th>Reference</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        ${entities.map(ent => `
+                          <tr>
+                            <td><span class="badge badge-neutral badge-mono">${esc(String(ent.type || "").toUpperCase())}</span></td>
+                            <td>
+                              <div class="entity-val-cell">
+                                <span class="entity-val-text">${esc(ent.value)}</span>
+                                <button type="button" class="btn btn-xs btn-ghost" data-copy-val="${esc(ent.value)}" title="Copy indicator">Copy</button>
+                              </div>
+                            </td>
+                            <td>${matchBadgeHtml(ent.matches)}</td>
+                            <td>${confidenceBadgeHtml(ent.confidence)}</td>
+                            <td class="mono" style="font-size:11.5px;color:var(--text-secondary);max-width:260px;word-break:break-all;">
+                              ${evidenceRefHtml(ent.evidence_ref)}
+                            </td>
+                          </tr>
+                        `).join("")}
+                      </tbody>
+                    </table>
+                  </div>
+                `}
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Assessment Timeline (${assessments.length})</h3>
+                  <p class="card-subtitle">Automated AI triage and staff verification history</p>
+                </div>
+              </div>
+              <div class="card-body">
+                ${assessments.length === 0 ? `
+                  <div class="empty-state" style="padding:20px;">
+                    ${isInvestigating ? `<span class="spinner"></span>` : ""}
+                    <span>${isInvestigating ? "Triage agent is evaluating observables..." : "No assessment recorded yet."}</span>
+                  </div>
+                ` : `
+                  <div class="timeline">
+                    ${assessments.map(a => `
+                      <div class="timeline-item">
+                        <div class="timeline-head">
+                          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                            <span class="badge badge-mono ${a.actor_type === "staff" ? "badge-purple" : "badge-accent"}">
+                              v${esc(a.version)} &middot; ${a.actor_type === "staff" ? "STAFF REVIEW" : "AUTOMATED AGENT"}
+                            </span>
+                            ${verdictBadgeHtml(a.verdict)}
+                          </div>
+                          <span style="font-size:11.5px;color:var(--text-muted);">${esc(formatFullTime(a.created_at))}</span>
+                        </div>
+                        <div class="timeline-rationale">${esc(a.rationale)}</div>
+                      </div>
+                    `).join("")}
+                  </div>
+                `}
+              </div>
+            </div>
+          </div>
+        `;
+
+        document.getElementById("citizen-detail-refresh").addEventListener("click", () => {
+          fetchCitizenDetail(report.id);
+          fetchCitizenReports();
+        });
+        document.getElementById("citizen-detail-compose").addEventListener("click", () => {
+          state.citizen.showComposer = true;
+          state.citizen.selectedId = null;
+          history.replaceState(null, "", "#/citizen");
+          state.route = { view: "citizen", reportId: null };
+          renderCitizenListOnly();
+          renderCitizenRightPane();
+        });
+        document.getElementById("copy-citizen-id").addEventListener("click", () => {
+          copyText(report.id, "Report ID copied");
+        });
+        pane.querySelectorAll("[data-copy-val]").forEach(btn => {
+          btn.addEventListener("click", () => copyText(btn.getAttribute("data-copy-val"), "Indicator copied"));
+        });
+      }
+
+      function renderCitizenComposer(pane) {
+        const previewList = extractPreviewIndicators(state.citizen.draftSubject, state.citizen.draftBody);
+
+        pane.innerHTML = `
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Report a Suspected Scam</h2>
+                <p class="card-subtitle">
+                  Paste the suspicious email, SMS, chat message, URLs, sender addresses, or phone numbers below.
+                </p>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="template-bar">
+                <span style="font-size:12px;color:var(--text-muted);">Quick sample scenarios:</span>
+                ${SAMPLE_TEMPLATES.map((tpl, idx) => `
+                  <button type="button" class="btn btn-xs" data-sample-idx="${idx}">${esc(tpl.label)}</button>
+                `).join("")}
+                ${(state.citizen.draftSubject || state.citizen.draftBody) ? `
+                  <button type="button" class="btn btn-xs btn-ghost" id="citizen-clear-draft">Clear</button>
+                ` : ""}
+              </div>
+
+              <form id="citizen-submit-form" novalidate>
+                <div class="form-group">
+                  <label class="form-label" for="citizen-subject">
+                    <span>Subject / Summary</span>
+                    <span class="form-hint">Optional</span>
+                  </label>
+                  <input
+                    type="text"
+                    id="citizen-subject"
+                    class="input"
+                    maxlength="240"
+                    placeholder="e.g., Suspicious customs fee SMS or Urgent CFO wire request"
+                    value="${esc(state.citizen.draftSubject)}"
+                  />
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="citizen-body">
+                    <span>Suspicious Message / Details <span style="color:var(--danger);">*</span></span>
+                    <span class="form-hint">Include full URLs, sender emails, IPs, or phone numbers</span>
+                  </label>
+                  <textarea
+                    id="citizen-body"
+                    class="textarea mono"
+                    rows="8"
+                    required
+                    placeholder="Paste the full text of the suspected scam message, headers, links, or phone numbers..."
+                  >${esc(state.citizen.draftBody)}</textarea>
+
+                  <div id="citizen-preview-box">
+                    ${renderPreviewChipsHtml(previewList)}
+                  </div>
+                </div>
+
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:16px;">
+                  <span style="font-size:12px;color:var(--text-muted);">
+                    Submitting triggers immediate indicator extraction, Sentinel TI correlation, and AI triage.
+                  </span>
+                  <button type="submit" class="btn btn-primary" id="citizen-submit-btn" ${state.citizen.submitting ? "disabled" : ""}>
+                    ${state.citizen.submitting ? `<span class="spinner"></span> Submitting Report...` : "Submit Scam Report"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        `;
+
+        const subjInput = document.getElementById("citizen-subject");
+        const bodyInput = document.getElementById("citizen-body");
+        const previewBox = document.getElementById("citizen-preview-box");
+
+        const updatePreview = () => {
+          state.citizen.draftSubject = subjInput.value;
+          state.citizen.draftBody = bodyInput.value;
+          const items = extractPreviewIndicators(state.citizen.draftSubject, state.citizen.draftBody);
+          previewBox.innerHTML = renderPreviewChipsHtml(items);
+        };
+
+        subjInput.addEventListener("input", updatePreview);
+        bodyInput.addEventListener("input", updatePreview);
+
+        pane.querySelectorAll("[data-sample-idx]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const tpl = SAMPLE_TEMPLATES[Number(btn.getAttribute("data-sample-idx"))];
+            if (!tpl) return;
+            state.citizen.draftSubject = tpl.subject;
+            state.citizen.draftBody = tpl.body;
+            renderCitizenComposer(pane);
+          });
+        });
+
+        const clearBtn = document.getElementById("citizen-clear-draft");
+        if (clearBtn) {
+          clearBtn.addEventListener("click", () => {
+            state.citizen.draftSubject = "";
+            state.citizen.draftBody = "";
+            renderCitizenComposer(pane);
+          });
+        }
+
+        document.getElementById("citizen-submit-form").addEventListener("submit", async e => {
+          e.preventDefault();
+          const subject = subjInput.value.trim();
+          const body_text = bodyInput.value.trim();
+          if (!body_text) {
+            showToast("Please paste or describe the suspicious message before submitting.", "warning");
+            bodyInput.focus();
             return;
           }
-          listEl.innerHTML = rows.map((r) => `
-            <button
-              type="button"
-              class="list-group-item list-group-item-action ${r.id === state.staffSelectedReportId ? "active" : ""}"
-              data-report-id="${esc(r.id)}"
-            >
-              <div class="d-flex justify-content-between align-items-center mb-1">
-                <span class="badge text-bg-secondary">${esc(r.channel)}</span>
-                <span class="small">${esc(formatDate(r.received_at))}</span>
-              </div>
-              <div class="fw-semibold text-truncate">${esc(r.subject || "(No subject)")}</div>
-              <div class="d-flex justify-content-between align-items-center mt-1 small">
-                <span>Status: <strong>${esc(r.processing_status)}</strong></span>
-                ${verdictBadge(r.assessment)}
-              </div>
-            </button>
-          `).join("");
-        } catch (err) {
-          if (state.route !== "staff" || token !== state.routeToken) return;
-          listEl.innerHTML = `<div class="p-4 text-danger">${esc(err.message)}</div>`;
-        }
-      }
 
-      async function selectStaffReport(id, { updateHash = true } = {}) {
-        state.staffSelectedReportId = id;
-        highlightSelectedStaffItem();
-        if (updateHash && state.route === "staff") {
-          const targetHash = `#/staff/${encodeURIComponent(id)}`;
-          if (window.location.hash !== targetHash) {
-            window.history.replaceState(null, "", window.location.pathname + targetHash);
+          state.citizen.submitting = true;
+          renderCitizenComposer(pane);
+
+          try {
+            const res = await ajax("POST", "/api/reports", {
+              body: { subject: subject || null, body_text }
+            });
+            const created = res.data && res.data.report;
+            state.citizen.draftSubject = "";
+            state.citizen.draftBody = "";
+            state.citizen.submitting = false;
+            showToast("Scam report submitted. Automated triage is underway.", "success");
+
+            await fetchCitizenReports();
+            if (created && created.id) {
+              state.citizen.showComposer = false;
+              state.citizen.selectedId = created.id;
+              window.location.hash = `#/citizen/${encodeURIComponent(created.id)}`;
+            }
+          } catch (err) {
+            state.citizen.submitting = false;
+            renderCitizenComposer(pane);
+            showToast(`Submission failed: ${err.message}`, "error");
           }
-        }
-
-        const panel = document.getElementById("detail-panel");
-        panel.innerHTML = '<div class="card-body text-center py-5 text-body-secondary">Loading detail...</div>';
-        try {
-          const data = await apiFetch(`/api/staff/reports/${encodeURIComponent(id)}`);
-          if (state.staffSelectedReportId !== id) return;
-          renderStaffDetail(data);
-        } catch (err) {
-          if (state.staffSelectedReportId !== id) return;
-          panel.innerHTML = `<div class="card-body text-danger">${esc(err.message)}</div>`;
-        }
+        });
       }
 
-      function renderStaffDetail(data) {
-        const r = data.report;
-        const entities = data.entities || [];
-        const assessments = data.assessments || [];
-        const latest = assessments[0] || {};
-        const panel = document.getElementById("detail-panel");
-        const reporterInfo = r.reporter_name || r.reporter_email
-          ? ` | Reporter: <strong>${esc(r.reporter_name || r.reporter_email)}</strong>`
-          : "";
-
-        panel.innerHTML = `
-          <div class="card-header d-flex justify-content-between align-items-center gap-2">
-            <div class="text-truncate">
-              <span class="badge text-bg-secondary me-2">${esc(r.channel)}</span>
-              <strong>${esc(r.subject || "(No subject)")}</strong>
+      function renderPreviewChipsHtml(items) {
+        if (!items || items.length === 0) {
+          return `
+            <div class="preview-indicators" style="color:var(--text-muted);font-size:12px;">
+              Indicator preview: URLs, domains, emails, IPv4 addresses, and phone numbers pasted above will be highlighted here automatically.
             </div>
-            ${verdictBadge(r.assessment)}
-          </div>
-          <div class="card-body">
-            <div class="mb-3">
-              <div class="small text-body-secondary mb-1">
-                Report ID: <code>${esc(r.id)}</code> | Status: <strong>${esc(r.processing_status)}</strong>${reporterInfo}
-              </div>
-              <pre class="p-3 rounded border bg-body-tertiary mb-0 report-body-pre">${esc(r.body_text)}</pre>
-            </div>
-
-            <h3 class="h6 mt-4">Extracted Entities &amp; Evidence</h3>
-            <div class="table-responsive mb-4">
-              <table class="table table-sm align-middle">
-                <thead>
-                  <tr>
-                    <th>Type</th>
-                    <th>Value</th>
-                    <th>Match</th>
-                    <th>Confidence</th>
-                    <th>Evidence Ref</th>
-                    <th>Publish to ScamIntel_CL</th>
-                  </tr>
-                </thead>
-                <tbody id="entities-edit-body">
-                  ${entities.length ? entities.map((e) => `
-                    <tr data-entity-id="${esc(e.id)}">
-                      <td><code>${esc(e.type)}</code></td>
-                      <td class="text-break">${esc(e.value)}</td>
-                      <td>
-                        <select class="form-select form-select-sm ent-matches" aria-label="Match source">
-                          ${["none", "scamintel", "microsoft_ti", "public_web"].map((opt) =>
-                            `<option value="${opt}" ${e.matches === opt ? "selected" : ""}>${opt}</option>`
-                          ).join("")}
-                        </select>
-                      </td>
-                      <td>
-                        <select class="form-select form-select-sm ent-confidence" aria-label="Confidence">
-                          ${["low", "medium", "high"].map((opt) =>
-                            `<option value="${opt}" ${e.confidence === opt ? "selected" : ""}>${opt}</option>`
-                          ).join("")}
-                        </select>
-                      </td>
-                      <td>
-                        <input
-                          type="text"
-                          class="form-control form-control-sm ent-evidence"
-                          value="${esc(e.evidence_ref || "")}"
-                          aria-label="Evidence reference"
-                        />
-                      </td>
-                      <td class="text-center">
-                        <input
-                          type="checkbox"
-                          class="form-check-input ent-flag"
-                          aria-label="Publish indicator to ScamIntel_CL"
-                          ${e.flag_for_scamintel ? "checked" : ""}
-                        />
-                      </td>
-                    </tr>
-                  `).join("") : '<tr><td colspan="6" class="text-body-secondary text-center">No entities extracted.</td></tr>'}
-                </tbody>
-              </table>
-            </div>
-
-            <h3 class="h6">Staff Review &amp; Commit</h3>
-            <form id="commit-form" class="border rounded p-3 mb-4 bg-body-tertiary">
-              <div class="row g-3 mb-3">
-                <div class="col-md-4">
-                  <label for="commit-verdict" class="form-label small">Verdict</label>
-                  <select id="commit-verdict" class="form-select form-select-sm">
-                    ${["suspected_scam", "likely_benign", "inconclusive"].map((v) =>
-                      `<option value="${v}" ${(latest.verdict || r.assessment) === v ? "selected" : ""}>${v}</option>`
-                    ).join("")}
-                  </select>
-                </div>
-                <div class="col-md-8">
-                  <label for="commit-rationale" class="form-label small">Rationale</label>
-                  <textarea id="commit-rationale" class="form-control form-control-sm" rows="3" required>${esc(latest.rationale || "")}</textarea>
-                </div>
-              </div>
-              <button type="submit" id="commit-submit-btn" class="btn btn-primary btn-sm">
-                Approve / Commit Assessment &amp; Publish Flagged Indicators
-              </button>
-            </form>
-
-            <h3 class="h6">Assessment History</h3>
-            <ul class="list-group list-group-flush small">
-              ${assessments.length ? assessments.map((a) => `
-                <li class="list-group-item px-0">
-                  <div class="d-flex justify-content-between flex-wrap gap-1">
-                    <span>
-                      <strong>v${esc(a.version)}</strong>
-                      (${esc(a.actor_type)}${a.actor_name ? " · " + esc(a.actor_name) : ""}) —
-                      ${verdictBadge(a.verdict)}
-                    </span>
-                    <span class="text-body-secondary">${esc(formatDate(a.created_at))}</span>
-                  </div>
-                  <div class="mt-1 text-body-secondary report-body-pre">${esc(a.rationale)}</div>
-                </li>
-              `).join("") : '<li class="list-group-item px-0 text-body-secondary">No assessments recorded yet.</li>'}
-            </ul>
+          `;
+        }
+        return `
+          <div class="preview-indicators">
+            <span style="font-size:11.5px;color:var(--text-secondary);font-weight:600;align-self:center;">
+              Detected observables (${items.length}):
+            </span>
+            ${items.slice(0, 18).map(it => `
+              <span class="badge badge-neutral badge-mono">
+                <strong style="color:var(--accent);">${esc(it.type.toUpperCase())}:</strong> ${esc(it.value)}
+              </span>
+            `).join("")}
+            ${items.length > 18 ? `<span class="badge badge-neutral">+${items.length - 18} more</span>` : ""}
           </div>
         `;
       }
 
-      // -----------------------------------------------------------------------
-      // SPA Router & View Activation
-      // -----------------------------------------------------------------------
-      function parseHashRoute() {
-        const raw = (window.location.hash || "").replace(/^#\/?/, "").trim();
-        if (!raw || raw === "home") {
-          return { route: "home", reportId: null };
+      /* ------------------------------------------------------------------ *
+       * VIEW 3: STAFF CONSOLE (#/staff & #/staff/:id)
+       * ------------------------------------------------------------------ */
+      async function enterStaff(initialEnter = false) {
+        if (state.authStatus === "loading") {
+          await loadCurrentUser();
         }
-        const [segment, param] = raw.split("/", 2);
-        if (segment === "citizen") {
-          return { route: "citizen", reportId: param ? decodeURIComponent(param) : null };
-        }
-        if (segment === "staff") {
-          return { route: "staff", reportId: param ? decodeURIComponent(param) : null };
-        }
-        return { route: "home", reportId: null };
-      }
-
-      function applyShellLayout(route) {
-        if (route === "staff") {
-          navContainer.className = "container-fluid px-4 d-flex flex-wrap align-items-center justify-content-between gap-2 py-1";
-          appShell.className = "container-fluid px-4 py-4";
-        } else if (route === "citizen") {
-          navContainer.className = "container d-flex flex-wrap align-items-center justify-content-between gap-2 py-1";
-          appShell.className = "container py-4 shell-medium";
-        } else {
-          navContainer.className = "container d-flex flex-wrap align-items-center justify-content-between gap-2 py-1";
-          appShell.className = "container py-5 shell-narrow";
-        }
-
-        document.querySelectorAll("[data-nav]").forEach((link) => {
-          const isActive = link.getAttribute("data-nav") === route;
-          link.classList.toggle("btn-secondary", isActive);
-          link.classList.toggle("active", isActive);
-          link.classList.toggle("btn-outline-secondary", !isActive);
-          if (isActive) {
-            link.setAttribute("aria-current", "page");
-          } else {
-            link.removeAttribute("aria-current");
-          }
-        });
-
-        Object.entries(views).forEach(([key, section]) => {
-          section.hidden = key !== route;
-        });
-
-        document.title = TITLES[route] || TITLES.home;
-      }
-
-      async function activateRoute() {
-        const { route, reportId } = parseHashRoute();
-        const routeChanged = state.route !== route;
-        state.route = route;
-        state.routeToken += 1;
-
-        if (routeChanged) {
-          hideAlert();
-          if (route !== "home") {
-            logoutBanner.hidden = true;
-          }
-        }
-
-        applyShellLayout(route);
-        renderAuthChrome();
-
-        if (route === "citizen") {
-          startCitizenPolling();
-          const me = state.user || (await loadMe({ redirectOn401: true }));
-          if (!me) return;
-          await loadCitizenReports();
-          if (reportId) {
-            await selectCitizenReport(reportId);
-          }
-        } else if (route === "staff") {
-          stopCitizenPolling();
-          if (reportId) {
-            state.staffSelectedReportId = reportId;
-          } else if (!routeChanged) {
-            state.staffSelectedReportId = null;
-            document.getElementById("detail-panel").innerHTML = `
-              <div class="card-body text-center text-body-secondary py-5">
-                Select a report from the list to inspect entities, agent rationale, and commit to Sentinel.
-              </div>
-            `;
-          }
-          const me = state.user || (await loadMe({ redirectOn401: true }));
-          if (!me) return;
-          await loadStaffReports();
-          if (state.staffSelectedReportId) {
-            await selectStaffReport(state.staffSelectedReportId, { updateHash: true });
-          }
-        } else {
-          stopCitizenPolling();
-          if (!state.userChecked) {
-            await loadMe({ redirectOn401: false });
-          }
-        }
-      }
-
-      function handleInitialQueryParams() {
-        const params = new URLSearchParams(window.location.search);
-        const loggedOut = params.get("logged_out") === "1" || params.get("logout") === "1";
-        const requestedView = params.get("view");
-        const requestedReport = params.get("report");
-
-        if (loggedOut) {
-          logoutBanner.hidden = false;
-        }
-
-        let targetHash = window.location.hash;
-        if (requestedView === "citizen") {
-          targetHash = "#/citizen";
-        } else if (requestedView === "staff") {
-          targetHash = requestedReport
-            ? `#/staff/${encodeURIComponent(requestedReport)}`
-            : "#/staff";
-        }
-
-        if (params.toString()) {
-          window.history.replaceState(null, "", window.location.pathname + (targetHash || ""));
-        } else if (targetHash && targetHash !== window.location.hash) {
-          window.location.hash = targetHash;
-        }
-      }
-
-      // -----------------------------------------------------------------------
-      // Event Listeners (Delegated & Static)
-      // -----------------------------------------------------------------------
-      document.getElementById("dismiss-logout-btn").addEventListener("click", () => {
-        logoutBanner.hidden = true;
-      });
-
-      document.getElementById("dismiss-alert-btn").addEventListener("click", hideAlert);
-
-      // Citizen submit form
-      document.getElementById("report-form").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const btn = document.getElementById("submit-btn");
-        btn.disabled = true;
-        try {
-          await apiFetch("/api/reports", {
-            method: "POST",
-            body: JSON.stringify({
-              subject: document.getElementById("subject").value,
-              body_text: document.getElementById("body_text").value,
-            }),
-          });
-          document.getElementById("report-form").reset();
-          showAlert("Report submitted! Automated triage is running.", "success");
-          await loadCitizenReports();
-        } catch (err) {
-          if (err.message !== "Authentication required") {
-            showAlert(err.message);
-          }
-        } finally {
-          btn.disabled = false;
-        }
-      });
-
-      document.getElementById("citizen-refresh-btn").addEventListener("click", loadCitizenReports);
-
-      document.getElementById("citizen-reports-tbody").addEventListener("click", (e) => {
-        const row = e.target.closest("tr[data-citizen-report-id]");
-        if (!row) return;
-        selectCitizenReport(row.getAttribute("data-citizen-report-id"));
-      });
-
-      document.getElementById("citizen-detail-close").addEventListener("click", () => {
-        state.citizenSelectedReportId = null;
-        document.getElementById("citizen-detail-card").hidden = true;
-        document.querySelectorAll("#citizen-reports-tbody tr[data-citizen-report-id]").forEach((tr) => {
-          tr.classList.remove("table-active");
-        });
-      });
-
-      // Staff report list, filter, refresh, and commit (delegated)
-      document.getElementById("staff-refresh-btn").addEventListener("click", loadStaffReports);
-      document.getElementById("status-filter").addEventListener("change", loadStaffReports);
-
-      document.getElementById("staff-reports-list").addEventListener("click", (e) => {
-        const item = e.target.closest("button[data-report-id]");
-        if (!item) return;
-        selectStaffReport(item.getAttribute("data-report-id"));
-      });
-
-      document.getElementById("detail-panel").addEventListener("submit", async (e) => {
-        if (e.target.id !== "commit-form" || !state.staffSelectedReportId) return;
-        e.preventDefault();
-
-        const submitBtn = document.getElementById("commit-submit-btn");
-        if (submitBtn) submitBtn.disabled = true;
-
-        const entityRows = Array.from(document.querySelectorAll("#entities-edit-body tr[data-entity-id]"));
-        const entityUpdates = entityRows.map((tr) => ({
-          id: tr.getAttribute("data-entity-id"),
-          matches: tr.querySelector(".ent-matches").value,
-          confidence: tr.querySelector(".ent-confidence").value,
-          evidence_ref: tr.querySelector(".ent-evidence").value || null,
-          flag_for_scamintel: tr.querySelector(".ent-flag").checked,
-        }));
-
-        try {
-          const res = await apiFetch(
-            `/api/staff/reports/${encodeURIComponent(state.staffSelectedReportId)}/commit`,
-            {
-              method: "POST",
-              body: JSON.stringify({
-                verdict: document.getElementById("commit-verdict").value,
-                rationale: document.getElementById("commit-rationale").value,
-                entities: entityUpdates,
-              }),
-            }
+        if (state.authStatus !== "authenticated") {
+          renderAuthGate(
+            "the Staff Investigation Console",
+            "Authenticate with Microsoft Entra ID to review cross-channel scam reports, edit entity findings, and publish indicators to Microsoft Sentinel."
           );
-          const pub = res.publication || {};
-          if (pub.count > 0 && !pub.published) {
-            showAlert(
-              `Assessment committed, but ScamIntel_CL publish failed (logged): ${pub.error || "unknown error"}`,
-              "warning"
-            );
-          } else if (pub.count > 0) {
-            showAlert(
-              `Assessment committed and ${pub.count} indicator(s) accepted by ScamIntel_CL (may take a few minutes to become searchable).`,
-              "success"
-            );
-          } else {
-            showAlert("Assessment committed.", "success");
+          return;
+        }
+
+        const shellMounted = Boolean(document.getElementById("staff-queue-list"));
+        if (!shellMounted) {
+          renderStaffShell();
+        }
+        if (initialEnter || state.staff.reports.length === 0) {
+          await fetchStaffReports();
+        }
+
+        if (!state.staff.selectedId && state.staff.reports.length > 0) {
+          const preferred =
+            state.staff.reports.find(r => r.processing_status === "triaged") ||
+            state.staff.reports[0];
+          if (preferred) {
+            state.staff.selectedId = preferred.id;
           }
-          renderStaffDetail(res.detail);
-          await loadStaffReports();
+        }
+
+        if (state.staff.selectedId) {
+          renderStaffQueueOnly();
+          await fetchStaffDetail(state.staff.selectedId);
+        } else {
+          renderStaffQueueOnly();
+          renderStaffRightPane();
+        }
+
+        ensurePollingIfNeeded();
+      }
+
+      async function fetchStaffReports() {
+        if (listAbortCtrl) listAbortCtrl.abort();
+        listAbortCtrl = new AbortController();
+
+        state.staff.loadingList = true;
+        renderStaffQueueOnly();
+
+        const qs = state.staff.statusFilter !== "all"
+          ? `?status=${encodeURIComponent(state.staff.statusFilter)}`
+          : "";
+
+        try {
+          const requests = [
+            ajax("GET", `/api/staff/reports${qs}`, { signal: listAbortCtrl.signal })
+          ];
+          if (state.staff.statusFilter !== "all") {
+            requests.push(ajax("GET", "/api/staff/reports", { signal: listAbortCtrl.signal }));
+          }
+          const [filteredRes, allRes] = await Promise.all(requests);
+          const rows = (filteredRes.data && filteredRes.data.reports) || [];
+          state.staff.reports = rows;
+
+          const allRows = allRes ? ((allRes.data && allRes.data.reports) || []) : rows;
+          updateStaffSummaryCounts(allRows);
+          updateNavBadge(allRows);
         } catch (err) {
-          if (err.message !== "Authentication required") {
-            showAlert(err.message);
+          if (err.name !== "AbortError" && err.status !== 401) {
+            showToast(`Failed to load staff queue: ${err.message}`, "error");
           }
         } finally {
-          const currentBtn = document.getElementById("commit-submit-btn");
-          if (currentBtn) currentBtn.disabled = false;
+          state.staff.loadingList = false;
+          if (state.route.view === "staff") {
+            renderStaffSummaryBar();
+            renderStaffQueueOnly();
+            ensurePollingIfNeeded();
+          }
+        }
+      }
+
+      function updateStaffSummaryCounts(rows) {
+        state.staff.allSummaryCount = {
+          total: rows.length,
+          triaged: rows.filter(r => r.processing_status === "triaged").length,
+          investigating: rows.filter(r => r.processing_status === "investigating" || r.processing_status === "pending").length,
+          committed: rows.filter(r => r.processing_status === "committed").length,
+          scam: rows.filter(r => r.assessment === "suspected_scam").length
+        };
+      }
+
+      function hydrateStaffDraftFromDetail(detail) {
+        const report = detail.report;
+        const entities = detail.entities || [];
+        const entDraft = {};
+        for (const ent of entities) {
+          entDraft[ent.id] = {
+            matches: ent.matches || "none",
+            confidence: ent.confidence || "medium",
+            evidence_ref: ent.evidence_ref || "",
+            flag_for_scamintel: Boolean(ent.flag_for_scamintel)
+          };
+        }
+        state.staff.draft = {
+          verdict: report.assessment || "inconclusive",
+          rationale: "",
+          entities: entDraft
+        };
+        state.staff.dirty = false;
+      }
+
+      async function fetchStaffDetail(reportId, { silent = false, preserveDirty = false } = {}) {
+        if (!reportId) return;
+        if (detailAbortCtrl) detailAbortCtrl.abort();
+        detailAbortCtrl = new AbortController();
+
+        if (!silent) {
+          state.staff.loadingDetail = true;
+          renderStaffRightPane();
+        }
+
+        try {
+          const res = await ajax("GET", `/api/staff/reports/${encodeURIComponent(reportId)}`, {
+            signal: detailAbortCtrl.signal
+          });
+          state.staff.detail = res.data;
+          if (!preserveDirty || !state.staff.dirty) {
+            hydrateStaffDraftFromDetail(res.data);
+          }
+        } catch (err) {
+          if (err.name === "AbortError") return;
+          if (!silent) {
+            state.staff.detail = null;
+            showToast(`Failed to load report ${reportId}: ${err.message}`, "error");
+          }
+        } finally {
+          state.staff.loadingDetail = false;
+          if (state.route.view === "staff") {
+            renderStaffRightPane();
+            ensurePollingIfNeeded();
+          }
+        }
+      }
+
+      async function refreshStaffSilent() {
+        try {
+          const qs = state.staff.statusFilter !== "all"
+            ? `?status=${encodeURIComponent(state.staff.statusFilter)}`
+            : "";
+          const res = await ajax("GET", `/api/staff/reports${qs}`);
+          const rows = (res.data && res.data.reports) || [];
+          state.staff.reports = rows;
+          if (state.staff.statusFilter === "all") {
+            updateStaffSummaryCounts(rows);
+            updateNavBadge(rows);
+          }
+          renderStaffSummaryBar();
+          renderStaffQueueOnly();
+
+          if (
+            state.staff.selectedId &&
+            state.staff.detail &&
+            ["investigating", "pending"].includes(state.staff.detail.report.processing_status) &&
+            !state.staff.dirty
+          ) {
+            await fetchStaffDetail(state.staff.selectedId, { silent: true, preserveDirty: true });
+          }
+          ensurePollingIfNeeded();
+        } catch (_) { /* silent background poll */ }
+      }
+
+      function filteredStaffReports() {
+        const q = state.staff.search.trim().toLowerCase();
+        return state.staff.reports.filter(r => {
+          if (state.staff.channelFilter !== "all" && r.channel !== state.staff.channelFilter) {
+            return false;
+          }
+          if (state.staff.verdictFilter !== "all") {
+            if (state.staff.verdictFilter === "none") {
+              if (r.assessment) return false;
+            } else if (r.assessment !== state.staff.verdictFilter) {
+              return false;
+            }
+          }
+          if (q) {
+            const hay = [
+              r.id,
+              r.subject,
+              r.body_text,
+              r.reporter_name,
+              r.reporter_email,
+              r.channel_message_id,
+              r.channel
+            ].filter(Boolean).join(" ").toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+      }
+
+      function willEntityPublish(verdict, entState) {
+        if (verdict !== "suspected_scam") return { publish: false, reason: "Verdict not scam" };
+        if (entState.flag_for_scamintel) return { publish: true, reason: "Flagged" };
+        if (entState.matches === "public_web" || entState.matches === "scamintel") {
+          return { publish: true, reason: `Auto (${entState.matches})` };
+        }
+        return { publish: false, reason: "Not flagged" };
+      }
+
+      function countEntitiesQueuedForPublish() {
+        if (!state.staff.detail || !state.staff.detail.entities) return 0;
+        const verdict = state.staff.draft.verdict;
+        if (verdict !== "suspected_scam") return 0;
+        let count = 0;
+        for (const ent of state.staff.detail.entities) {
+          const d = state.staff.draft.entities[ent.id] || ent;
+          if (willEntityPublish(verdict, d).publish) count++;
+        }
+        return count;
+      }
+
+      function renderStaffShell() {
+        const root = document.getElementById("app-root");
+        root.innerHTML = `
+          <div id="staff-summary-bar" style="margin-bottom:14px;"></div>
+
+          <div class="workbench workbench-staff">
+            <aside class="card queue-panel" aria-label="Cross-Channel Triage Queue">
+              <div class="card-header" style="padding:13px 15px;">
+                <div>
+                  <h2 class="card-title">Triage Queue</h2>
+                  <p class="card-subtitle">All channels &middot; Press <kbd class="mono">/</kbd> to search</p>
+                </div>
+                <button type="button" class="btn btn-sm" id="staff-refresh-btn" title="Reload queue from server">
+                  &#x21bb; Refresh
+                </button>
+              </div>
+
+              <div class="queue-controls">
+                <input
+                  type="search"
+                  class="input input-sm"
+                  id="staff-search-input"
+                  placeholder="Search subject, IOC text, UUID, reporter..."
+                  value="${esc(state.staff.search)}"
+                />
+
+                <div class="filter-pills" id="staff-status-pills">
+                  ${[
+                    ["all", "All"],
+                    ["triaged", "Needs Review"],
+                    ["investigating", "Investigating"],
+                    ["committed", "Committed"]
+                  ].map(([val, label]) => `
+                    <button type="button" class="filter-pill ${state.staff.statusFilter === val ? "active" : ""}" data-status="${val}">
+                      ${esc(label)}
+                    </button>
+                  `).join("")}
+                </div>
+
+                <div class="queue-subfilters">
+                  <select class="select select-sm" id="staff-channel-select" aria-label="Filter by channel">
+                    <option value="all" ${state.staff.channelFilter === "all" ? "selected" : ""}>Channel: All</option>
+                    <option value="web" ${state.staff.channelFilter === "web" ? "selected" : ""}>Channel: Web</option>
+                    <option value="email" ${state.staff.channelFilter === "email" ? "selected" : ""}>Channel: Email (A365)</option>
+                    <option value="telegram" ${state.staff.channelFilter === "telegram" ? "selected" : ""}>Channel: Telegram</option>
+                  </select>
+
+                  <select class="select select-sm" id="staff-verdict-select" aria-label="Filter by verdict">
+                    <option value="all" ${state.staff.verdictFilter === "all" ? "selected" : ""}>Verdict: All</option>
+                    <option value="suspected_scam" ${state.staff.verdictFilter === "suspected_scam" ? "selected" : ""}>Suspected Scam</option>
+                    <option value="inconclusive" ${state.staff.verdictFilter === "inconclusive" ? "selected" : ""}>Inconclusive</option>
+                    <option value="likely_benign" ${state.staff.verdictFilter === "likely_benign" ? "selected" : ""}>Likely Benign</option>
+                    <option value="none" ${state.staff.verdictFilter === "none" ? "selected" : ""}>Unassigned</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="queue-list" id="staff-queue-list"></div>
+            </aside>
+
+            <section id="staff-right-pane"></section>
+          </div>
+        `;
+
+        document.getElementById("staff-refresh-btn").addEventListener("click", async () => {
+          await fetchStaffReports();
+          if (state.staff.selectedId && !state.staff.dirty) {
+            await fetchStaffDetail(state.staff.selectedId);
+          }
+          showToast("Staff queue refreshed", "info", 2000);
+        });
+
+        document.getElementById("staff-search-input").addEventListener("input", e => {
+          state.staff.search = e.target.value;
+          renderStaffQueueOnly();
+        });
+
+        document.getElementById("staff-status-pills").addEventListener("click", async e => {
+          const btn = e.target.closest("[data-status]");
+          if (!btn) return;
+          const nextStatus = btn.getAttribute("data-status");
+          if (nextStatus === state.staff.statusFilter) return;
+          state.staff.statusFilter = nextStatus;
+          document.querySelectorAll("#staff-status-pills .filter-pill").forEach(el => {
+            el.classList.toggle("active", el.getAttribute("data-status") === nextStatus);
+          });
+          await fetchStaffReports();
+        });
+
+        document.getElementById("staff-channel-select").addEventListener("change", e => {
+          state.staff.channelFilter = e.target.value;
+          renderStaffQueueOnly();
+        });
+
+        document.getElementById("staff-verdict-select").addEventListener("change", e => {
+          state.staff.verdictFilter = e.target.value;
+          renderStaffQueueOnly();
+        });
+
+        renderStaffSummaryBar();
+        renderStaffQueueOnly();
+        renderStaffRightPane();
+      }
+
+      function renderStaffSummaryBar() {
+        const bar = document.getElementById("staff-summary-bar");
+        if (!bar) return;
+        const c = state.staff.allSummaryCount;
+        bar.innerHTML = `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 16px;background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:var(--radius-md);">
+            <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;font-size:12.5px;">
+              <span><strong class="mono">${c.total}</strong> Total Loaded</span>
+              <span style="color:var(--border-strong);">|</span>
+              <span style="color:var(--warning);"><strong class="mono">${c.triaged}</strong> Needs Staff Review</span>
+              <span style="color:var(--border-strong);">|</span>
+              <span style="color:var(--accent);"><strong class="mono">${c.investigating}</strong> Investigating</span>
+              <span style="color:var(--border-strong);">|</span>
+              <span style="color:var(--info);"><strong class="mono">${c.committed}</strong> Committed</span>
+              <span style="color:var(--border-strong);">|</span>
+              <span style="color:var(--danger);"><strong class="mono">${c.scam}</strong> Suspected Scam</span>
+            </div>
+            <div style="font-size:11.5px;color:var(--text-muted);" class="mono">
+              Sentinel Stream: Custom-ScamIntel_CL
+            </div>
+          </div>
+        `;
+      }
+
+      function renderStaffQueueOnly() {
+        const container = document.getElementById("staff-queue-list");
+        if (!container) return;
+
+        if (state.staff.loadingList && state.staff.reports.length === 0) {
+          container.innerHTML = `
+            <div class="empty-state">
+              <span class="spinner"></span>
+              <span>Loading cross-channel queue...</span>
+            </div>
+          `;
+          return;
+        }
+
+        const list = filteredStaffReports();
+        if (list.length === 0) {
+          container.innerHTML = `
+            <div class="empty-state">
+              <span>No reports match the active queue filters.</span>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = list.map(r => {
+          const selected = state.staff.selectedId === r.id;
+          const reporterLabel = r.reporter_name || r.reporter_email || (r.channel === "web" ? "Web User" : `${r.channel} intake`);
+          return `
+            <div class="queue-item ${selected ? "selected" : ""}" data-staff-report-id="${esc(r.id)}">
+              <div class="queue-item-top">
+                <span class="queue-subject">${esc(reportTitle(r))}</span>
+                <span style="font-size:11px;color:var(--text-muted);white-space:nowrap;" title="${esc(formatFullTime(r.received_at))}">
+                  ${esc(formatRelativeTime(r.received_at))}
+                </span>
+              </div>
+              <div class="queue-badges">
+                ${channelBadgeHtml(r.channel)}
+                ${statusBadgeHtml(r.processing_status)}
+                ${verdictBadgeHtml(r.assessment)}
+              </div>
+              <div class="queue-meta">
+                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:240px;">
+                  ${esc(reporterLabel)}
+                </span>
+                <span class="mono" style="font-size:11px;">${Number(r.entity_count || 0)} IOC</span>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        container.querySelectorAll("[data-staff-report-id]").forEach(item => {
+          item.addEventListener("click", () => {
+            const nextId = item.getAttribute("data-staff-report-id");
+            if (nextId === state.staff.selectedId) return;
+            if (state.staff.dirty) {
+              const proceed = window.confirm("You have unsaved entity or verdict edits on this report. Discard changes and switch reports?");
+              if (!proceed) return;
+            }
+            state.staff.dirty = false;
+            state.staff.lastPublicationBanner = null;
+            state.staff.selectedId = nextId;
+            window.location.hash = `#/staff/${encodeURIComponent(nextId)}`;
+          });
+        });
+      }
+
+      function renderStaffRightPane() {
+        const pane = document.getElementById("staff-right-pane");
+        if (!pane) return;
+
+        if (!state.staff.selectedId) {
+          pane.innerHTML = `
+            <div class="card">
+              <div class="empty-state">
+                <div class="empty-icon">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                </div>
+                <strong style="color:var(--text-primary);">Select a report from the triage queue</strong>
+                <span>Inspect extracted observables, validate threat intelligence matches, and commit a staff verdict.</span>
+              </div>
+            </div>
+          `;
+          return;
+        }
+
+        if (state.staff.loadingDetail && (!state.staff.detail || state.staff.detail.report.id !== state.staff.selectedId)) {
+          pane.innerHTML = `
+            <div class="card">
+              <div class="empty-state">
+                <span class="spinner"></span>
+                <span>Loading investigation workspace...</span>
+              </div>
+            </div>
+          `;
+          return;
+        }
+
+        if (!state.staff.detail || !state.staff.detail.report) {
+          pane.innerHTML = `
+            <div class="card">
+              <div class="empty-state">
+                <span>Report could not be loaded or does not exist.</span>
+              </div>
+            </div>
+          `;
+          return;
+        }
+
+        const { report, entities = [], assessments = [] } = state.staff.detail;
+        const latestAssessment = assessments[0] || null;
+        const nextVersion = (latestAssessment ? Number(latestAssessment.version) : 0) + 1;
+        const publishCount = countEntitiesQueuedForPublish();
+        const reporterDisplay = report.reporter_name
+          ? `${report.reporter_name}${report.reporter_email ? ` (${report.reporter_email})` : ""}`
+          : report.reporter_email || "External Channel (No linked Entra browser user)";
+
+        pane.innerHTML = `
+          <div class="detail-stack">
+            ${state.staff.lastPublicationBanner ? `
+              <div class="inline-alert ${esc(state.staff.lastPublicationBanner.type)}">
+                <div>${esc(state.staff.lastPublicationBanner.message)}</div>
+                <button type="button" class="btn btn-xs btn-ghost" id="dismiss-pub-banner">&times;</button>
+              </div>
+            ` : ""}
+
+            <div class="card">
+              <div class="card-header">
+                <div style="min-width:0;">
+                  <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:5px;">
+                    ${channelBadgeHtml(report.channel)}
+                    ${statusBadgeHtml(report.processing_status)}
+                    ${verdictBadgeHtml(report.assessment)}
+                    ${state.staff.dirty ? `<span class="badge badge-inconclusive" id="staff-dirty-pill">Unsaved Edits</span>` : `<span class="badge badge-inconclusive" id="staff-dirty-pill" hidden>Unsaved Edits</span>`}
+                  </div>
+                  <h2 class="card-title" style="font-size:16.5px;word-break:break-word;">${esc(reportTitle(report))}</h2>
+                </div>
+                <div style="display:flex;gap:7px;flex-shrink:0;">
+                  <button type="button" class="btn btn-sm" id="staff-copy-uuid">Copy UUID</button>
+                  <button type="button" class="btn btn-sm" id="staff-reload-detail">&#x21bb; Reload</button>
+                </div>
+              </div>
+
+              <div class="card-body" style="display:flex;flex-direction:column;gap:14px;">
+                <div class="meta-grid">
+                  <div class="meta-item">
+                    <span class="meta-key">Report UUID</span>
+                    <span class="meta-val mono" title="${esc(report.id)}">${esc(report.id)}</span>
+                  </div>
+                  <div class="meta-item">
+                    <span class="meta-key">Reporter</span>
+                    <span class="meta-val" title="${esc(reporterDisplay)}">${esc(reporterDisplay)}</span>
+                  </div>
+                  <div class="meta-item">
+                    <span class="meta-key">Source Message ID</span>
+                    <span class="meta-val mono" title="${esc(report.channel_message_id || "")}">${esc(report.channel_message_id || "—")}</span>
+                  </div>
+                  <div class="meta-item">
+                    <span class="meta-key">Received / Updated</span>
+                    <span class="meta-val" title="Updated: ${esc(formatFullTime(report.updated_at))}">${esc(formatFullTime(report.received_at))}</span>
+                  </div>
+                </div>
+
+                <div>
+                  <div class="form-label">
+                    <span>Raw Submitted Content</span>
+                    <button type="button" class="btn btn-xs btn-ghost" id="staff-copy-body">Copy Raw Text</button>
+                  </div>
+                  <div class="raw-body-box">${esc(report.body_text)}</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Observable Enrichment &amp; ScamIntel_CL Selection (${entities.length})</h3>
+                  <p class="card-subtitle">
+                    Adjust match sources, confidence, evidence references, and <code class="mono">ScamIntel_CL</code> publication flags before committing
+                  </p>
+                </div>
+                ${entities.length > 0 ? `
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <button type="button" class="btn btn-xs" id="staff-flag-all-btn">Flag All for ScamIntel_CL</button>
+                    <button type="button" class="btn btn-xs btn-ghost" id="staff-reset-entities-btn">Reset Edits</button>
+                  </div>
+                ` : ""}
+              </div>
+
+              <div class="card-body" style="padding:${entities.length ? "0" : "18px"};">
+                ${entities.length === 0 ? `
+                  <div class="empty-state" style="padding:24px;">
+                    <span>No observables extracted from this report. You can still commit a report-level verdict below.</span>
+                  </div>
+                ` : `
+                  <div class="table-wrap" style="border:none;border-radius:0;">
+                    <table class="data-table" id="staff-entities-table">
+                      <thead>
+                        <tr>
+                          <th>Type</th>
+                          <th>Observable</th>
+                          <th>Match Source</th>
+                          <th>Confidence</th>
+                          <th>Evidence Reference</th>
+                          <th>Flag</th>
+                          <th>Sentinel Publish</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        ${entities.map(ent => {
+                          const d = state.staff.draft.entities[ent.id] || {
+                            matches: ent.matches || "none",
+                            confidence: ent.confidence || "medium",
+                            evidence_ref: ent.evidence_ref || "",
+                            flag_for_scamintel: Boolean(ent.flag_for_scamintel)
+                          };
+                          const pub = willEntityPublish(state.staff.draft.verdict, d);
+                          return `
+                            <tr data-entity-row="${esc(ent.id)}">
+                              <td><span class="badge badge-neutral badge-mono">${esc(String(ent.type || "").toUpperCase())}</span></td>
+                              <td>
+                                <div class="entity-val-cell">
+                                  <span class="entity-val-text">${esc(ent.value)}</span>
+                                  <button type="button" class="btn btn-xs btn-ghost" data-copy-ioc="${esc(ent.value)}" title="Copy observable">Copy</button>
+                                </div>
+                              </td>
+                              <td>
+                                <select class="select select-sm" data-ent-field="matches" data-ent-id="${esc(ent.id)}" aria-label="Match source">
+                                  <option value="none" ${d.matches === "none" ? "selected" : ""}>none</option>
+                                  <option value="microsoft_ti" ${d.matches === "microsoft_ti" ? "selected" : ""}>microsoft_ti</option>
+                                  <option value="scamintel" ${d.matches === "scamintel" ? "selected" : ""}>scamintel</option>
+                                  <option value="public_web" ${d.matches === "public_web" ? "selected" : ""}>public_web</option>
+                                </select>
+                              </td>
+                              <td>
+                                <select class="select select-sm" data-ent-field="confidence" data-ent-id="${esc(ent.id)}" aria-label="Confidence">
+                                  <option value="low" ${d.confidence === "low" ? "selected" : ""}>low</option>
+                                  <option value="medium" ${d.confidence === "medium" ? "selected" : ""}>medium</option>
+                                  <option value="high" ${d.confidence === "high" ? "selected" : ""}>high</option>
+                                </select>
+                              </td>
+                              <td style="min-width:210px;">
+                                <input
+                                  type="text"
+                                  class="input input-sm mono"
+                                  data-ent-field="evidence_ref"
+                                  data-ent-id="${esc(ent.id)}"
+                                  placeholder="URL, TI source, or note"
+                                  value="${esc(d.evidence_ref)}"
+                                />
+                              </td>
+                              <td>
+                                <label class="flag-toggle">
+                                  <input
+                                    type="checkbox"
+                                    data-ent-field="flag_for_scamintel"
+                                    data-ent-id="${esc(ent.id)}"
+                                    ${d.flag_for_scamintel ? "checked" : ""}
+                                  />
+                                  <span>Flag</span>
+                                </label>
+                              </td>
+                              <td data-pub-status="${esc(ent.id)}">
+                                ${renderEntityPublishCellHtml(pub)}
+                              </td>
+                            </tr>
+                          `;
+                        }).join("")}
+                      </tbody>
+                    </table>
+                  </div>
+                `}
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Commit Staff Verdict (Assessment v${nextVersion})</h3>
+                  <p class="card-subtitle">
+                    Saves updated entity findings, appends versioned staff assessment, and publishes qualifying indicators when verdict is <code class="mono">suspected_scam</code>
+                  </p>
+                </div>
+                ${latestAssessment ? `
+                  <button type="button" class="btn btn-xs" id="staff-seed-rationale-btn">
+                    Use v${esc(latestAssessment.version)} Rationale as Draft
+                  </button>
+                ` : ""}
+              </div>
+
+              <div class="card-body">
+                <form id="staff-commit-form" novalidate>
+                  <div class="form-group">
+                    <span class="form-label">Select Final Verdict <span style="color:var(--danger);">*</span></span>
+                    <div class="verdict-options" id="staff-verdict-options">
+                      ${renderVerdictOptionsHtml(state.staff.draft.verdict)}
+                    </div>
+                  </div>
+
+                  <div class="form-group">
+                    <label class="form-label" for="staff-rationale-input">
+                      <span>Analyst Rationale <span style="color:var(--danger);">*</span></span>
+                      <span class="form-hint">Recorded permanently in assessments audit log</span>
+                    </label>
+                    <textarea
+                      id="staff-rationale-input"
+                      class="textarea"
+                      rows="4"
+                      required
+                      placeholder="Document why this report is suspected_scam, inconclusive, or likely_benign (e.g., domain registered yesterday, listed on Spamhaus DBL, impersonates customs portal)..."
+                    >${esc(state.staff.draft.rationale)}</textarea>
+                  </div>
+
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:6px;">
+                    <div id="staff-commit-summary" style="font-size:12.5px;color:var(--text-secondary);">
+                      ${renderCommitSummaryText(state.staff.draft.verdict, nextVersion, publishCount)}
+                    </div>
+                    <button type="submit" class="btn btn-primary" id="staff-commit-btn" ${state.staff.committing ? "disabled" : ""}>
+                      ${state.staff.committing ? `<span class="spinner"></span> Committing Review...` : `Commit Verdict (v${nextVersion})`}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Assessment Audit History (${assessments.length})</h3>
+                  <p class="card-subtitle">Complete version trail across automated triage agents and staff reviewers</p>
+                </div>
+              </div>
+              <div class="card-body">
+                ${assessments.length === 0 ? `
+                  <div class="empty-state" style="padding:20px;">
+                    <span>No assessments recorded yet for this report.</span>
+                  </div>
+                ` : `
+                  <div class="timeline">
+                    ${assessments.map(a => {
+                      const actorLabel = a.actor_type === "staff"
+                        ? `Staff: ${a.actor_name || a.actor_email || a.actor_user_id || "Reviewer"}`
+                        : "Automated Triage Agent";
+                      return `
+                        <div class="timeline-item">
+                          <div class="timeline-head">
+                            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                              <span class="badge badge-mono ${a.actor_type === "staff" ? "badge-purple" : "badge-accent"}">
+                                v${esc(a.version)} &middot; ${esc(actorLabel)}
+                              </span>
+                              ${verdictBadgeHtml(a.verdict)}
+                            </div>
+                            <span style="font-size:11.5px;color:var(--text-muted);">${esc(formatFullTime(a.created_at))}</span>
+                          </div>
+                          <div class="timeline-rationale">${esc(a.rationale)}</div>
+                        </div>
+                      `;
+                    }).join("")}
+                  </div>
+                `}
+              </div>
+            </div>
+          </div>
+        `;
+
+        wireStaffDetailEvents(pane, report, entities, assessments, nextVersion);
+      }
+
+      function renderEntityPublishCellHtml(pub) {
+        if (pub.publish) {
+          return `<span class="badge badge-scam badge-mono" title="Will be uploaded to Sentinel Custom-ScamIntel_CL">Publish &middot; ${esc(pub.reason)}</span>`;
+        }
+        return `<span class="badge badge-neutral badge-mono">${esc(pub.reason)}</span>`;
+      }
+
+      function renderVerdictOptionsHtml(selectedVerdict) {
+        const opts = [
+          {
+            value: "suspected_scam",
+            activeCls: "active-scam",
+            title: "Suspected Scam",
+            desc: "Confirmed malicious/phishing lures. Publishes flagged, public_web, and scamintel entities to Sentinel."
+          },
+          {
+            value: "inconclusive",
+            activeCls: "active-inconclusive",
+            title: "Inconclusive",
+            desc: "Insufficient telemetry, ambiguous context, or external enrichment lookups degraded."
+          },
+          {
+            value: "likely_benign",
+            activeCls: "active-benign",
+            title: "Likely Benign",
+            desc: "Verified legitimate sender/domain with no malicious indicators. Does not publish to ScamIntel_CL."
+          }
+        ];
+
+        return opts.map(o => `
+          <label class="verdict-option ${selectedVerdict === o.value ? o.activeCls : ""}" data-verdict-card="${o.value}">
+            <input type="radio" name="verdict" value="${o.value}" ${selectedVerdict === o.value ? "checked" : ""} />
+            <span class="verdict-opt-title">${esc(o.title)}</span>
+            <span class="verdict-opt-desc">${esc(o.desc)}</span>
+          </label>
+        `).join("");
+      }
+
+      function renderCommitSummaryText(verdict, nextVersion, publishCount) {
+        if (verdict === "suspected_scam") {
+          return `Committing as <strong>Suspected Scam</strong> records Assessment <strong>v${nextVersion}</strong> and queues <strong>${publishCount}</strong> indicator(s) for Sentinel <code class="mono">ScamIntel_CL</code> ingestion.`;
+        }
+        return `Committing as <strong>${esc(verdict)}</strong> records Assessment <strong>v${nextVersion}</strong> and marks report <code class="mono">committed</code> (no Sentinel upload).`;
+      }
+
+      function markStaffDirty() {
+        state.staff.dirty = true;
+        const pill = document.getElementById("staff-dirty-pill");
+        if (pill) pill.hidden = false;
+      }
+
+      function refreshDynamicPublishIndicators(entities, nextVersion) {
+        const verdict = state.staff.draft.verdict;
+        for (const ent of entities) {
+          const cell = document.querySelector(`[data-pub-status="${cssEsc(ent.id)}"]`);
+          if (cell && state.staff.draft.entities[ent.id]) {
+            const pub = willEntityPublish(verdict, state.staff.draft.entities[ent.id]);
+            cell.innerHTML = renderEntityPublishCellHtml(pub);
+          }
+        }
+        const summary = document.getElementById("staff-commit-summary");
+        if (summary) {
+          summary.innerHTML = renderCommitSummaryText(verdict, nextVersion, countEntitiesQueuedForPublish());
+        }
+      }
+
+      function wireStaffDetailEvents(pane, report, entities, assessments, nextVersion) {
+        const dismissBanner = document.getElementById("dismiss-pub-banner");
+        if (dismissBanner) {
+          dismissBanner.addEventListener("click", () => {
+            state.staff.lastPublicationBanner = null;
+            renderStaffRightPane();
+          });
+        }
+
+        document.getElementById("staff-copy-uuid").addEventListener("click", () => {
+          copyText(report.id, "Report UUID copied");
+        });
+
+        document.getElementById("staff-copy-body").addEventListener("click", () => {
+          copyText(report.body_text || "", "Raw report text copied");
+        });
+
+        document.getElementById("staff-reload-detail").addEventListener("click", async () => {
+          if (state.staff.dirty) {
+            const ok = window.confirm("Discard unsaved edits and reload this report from PostgreSQL?");
+            if (!ok) return;
+          }
+          state.staff.dirty = false;
+          await fetchStaffDetail(report.id);
+          await fetchStaffReports();
+          showToast("Report reloaded", "info", 2000);
+        });
+
+        pane.querySelectorAll("[data-copy-ioc]").forEach(btn => {
+          btn.addEventListener("click", () => copyText(btn.getAttribute("data-copy-ioc"), "Observable copied"));
+        });
+
+        // Entity table field listeners
+        pane.querySelectorAll("[data-ent-field]").forEach(ctrl => {
+          const id = ctrl.getAttribute("data-ent-id");
+          const field = ctrl.getAttribute("data-ent-field");
+          const handler = () => {
+            if (!state.staff.draft.entities[id]) return;
+            if (field === "flag_for_scamintel") {
+              state.staff.draft.entities[id].flag_for_scamintel = ctrl.checked;
+            } else {
+              state.staff.draft.entities[id][field] = ctrl.value;
+            }
+            markStaffDirty();
+            refreshDynamicPublishIndicators(entities, nextVersion);
+          };
+          ctrl.addEventListener(field === "evidence_ref" ? "input" : "change", handler);
+        });
+
+        const flagAllBtn = document.getElementById("staff-flag-all-btn");
+        if (flagAllBtn) {
+          flagAllBtn.addEventListener("click", () => {
+            for (const ent of entities) {
+              if (state.staff.draft.entities[ent.id]) {
+                state.staff.draft.entities[ent.id].flag_for_scamintel = true;
+              }
+            }
+            markStaffDirty();
+            renderStaffRightPane();
+          });
+        }
+
+        const resetBtn = document.getElementById("staff-reset-entities-btn");
+        if (resetBtn) {
+          resetBtn.addEventListener("click", () => {
+            const savedRationale = state.staff.draft.rationale;
+            hydrateStaffDraftFromDetail(state.staff.detail);
+            state.staff.draft.rationale = savedRationale;
+            state.staff.dirty = Boolean(savedRationale.trim());
+            renderStaffRightPane();
+          });
+        }
+
+        // Verdict radio cards
+        const verdictWrap = document.getElementById("staff-verdict-options");
+        if (verdictWrap) {
+          verdictWrap.addEventListener("change", e => {
+            if (e.target && e.target.name === "verdict") {
+              state.staff.draft.verdict = e.target.value;
+              markStaffDirty();
+              verdictWrap.innerHTML = renderVerdictOptionsHtml(state.staff.draft.verdict);
+              refreshDynamicPublishIndicators(entities, nextVersion);
+            }
+          });
+        }
+
+        // Seed rationale button
+        const seedBtn = document.getElementById("staff-seed-rationale-btn");
+        const rationaleInput = document.getElementById("staff-rationale-input");
+        if (seedBtn && assessments[0]) {
+          seedBtn.addEventListener("click", () => {
+            state.staff.draft.rationale = assessments[0].rationale || "";
+            rationaleInput.value = state.staff.draft.rationale;
+            markStaffDirty();
+            rationaleInput.focus();
+          });
+        }
+
+        rationaleInput.addEventListener("input", () => {
+          state.staff.draft.rationale = rationaleInput.value;
+          markStaffDirty();
+        });
+
+        // Submit Staff Review Commit
+        document.getElementById("staff-commit-form").addEventListener("submit", async e => {
+          e.preventDefault();
+          const verdict = state.staff.draft.verdict;
+          const rationale = state.staff.draft.rationale.trim();
+          if (!rationale) {
+            showToast("Rationale is required before committing a staff review.", "warning");
+            rationaleInput.focus();
+            return;
+          }
+
+          const entityPayload = entities.map(ent => {
+            const d = state.staff.draft.entities[ent.id] || {};
+            return {
+              id: ent.id,
+              matches: d.matches || ent.matches || "none",
+              evidence_ref: d.evidence_ref !== undefined ? d.evidence_ref.trim() : (ent.evidence_ref || ""),
+              confidence: d.confidence || ent.confidence || "medium",
+              flag_for_scamintel: Boolean(d.flag_for_scamintel)
+            };
+          });
+
+          state.staff.committing = true;
+          renderStaffRightPane();
+
+          try {
+            const res = await ajax("POST", `/api/staff/reports/${encodeURIComponent(report.id)}/commit`, {
+              body: {
+                verdict,
+                rationale,
+                entities: entityPayload
+              }
+            });
+
+            const updatedDetail = res.data && res.data.detail;
+            const pub = (res.data && res.data.publication) || { published: true, count: 0 };
+
+            state.staff.committing = false;
+            if (updatedDetail) {
+              state.staff.detail = updatedDetail;
+              hydrateStaffDraftFromDetail(updatedDetail);
+            }
+
+            if (pub.published === false) {
+              const msg = `Review committed to PostgreSQL, but Sentinel ScamIntel_CL upload failed (${pub.count || 0} record(s)): ${pub.error || "Unknown ingestion error"}`;
+              state.staff.lastPublicationBanner = { type: "warning", message: msg };
+              showToast(msg, "warning", 7000);
+            } else if ((pub.count || 0) > 0) {
+              const msg = `Review committed. Published ${pub.count} indicator(s) to Sentinel ScamIntel_CL.`;
+              state.staff.lastPublicationBanner = { type: "success", message: msg };
+              showToast(msg, "success", 5000);
+            } else {
+              const msg = `Review committed (${verdict}). No indicators required ScamIntel_CL upload.`;
+              state.staff.lastPublicationBanner = { type: "success", message: msg };
+              showToast(msg, "success", 4000);
+            }
+
+            renderStaffRightPane();
+            await fetchStaffReports();
+          } catch (err) {
+            state.staff.committing = false;
+            renderStaffRightPane();
+            showToast(`Commit failed: ${err.message}`, "error");
+          }
+        });
+      }
+
+      /* ------------------------------------------------------------------ *
+       * Global Keyboard Shortcuts
+       * ------------------------------------------------------------------ */
+      document.addEventListener("keydown", e => {
+        const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
+        const isTyping = tag === "input" || tag === "textarea" || tag === "select" || (e.target && e.target.isContentEditable);
+
+        if (!isTyping && e.key === "/") {
+          const searchInput =
+            document.getElementById("staff-search-input") ||
+            document.getElementById("citizen-search-input");
+          if (searchInput) {
+            e.preventDefault();
+            searchInput.focus();
+          }
         }
       });
 
-      document.addEventListener("visibilitychange", () => {
-        if (!document.hidden && state.route === "citizen") {
-          loadCitizenReports();
+      window.addEventListener("beforeunload", e => {
+        if (state.route.view === "staff" && state.staff.dirty) {
+          e.preventDefault();
+          e.returnValue = "";
         }
       });
 
-      window.addEventListener("hashchange", activateRoute);
+      /* ------------------------------------------------------------------ *
+       * Boot Sequence
+       * ------------------------------------------------------------------ */
+      async function boot() {
+        syncNavTabs();
+        checkHealth();
+        setInterval(checkHealth, 30000);
 
-      // Boot
-      handleInitialQueryParams();
-      activateRoute();
+        await loadCurrentUser();
+        window.addEventListener("hashchange", handleRouteChange);
+        await handleRouteChange();
+      }
+
+      boot();
     })();
   </script>
 </body>
