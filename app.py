@@ -43,84 +43,44 @@ from microsoft_agents.hosting.core import (
     TurnContext,
     TurnState,
 )
+from microsoft_agents_a365.notifications import EmailResponse
+from microsoft_agents_a365.notifications.agent_notification import (
+    AgentNotification,
+    AgentNotificationActivity,
+    ChannelId,
+    NotificationTypes,
+)
+from microsoft.opentelemetry import use_microsoft_opentelemetry
+from microsoft.opentelemetry.a365.core import BaggageBuilder
+from microsoft.opentelemetry.a365.hosting.scope_helpers.populate_baggage import populate
 from psycopg.rows import dict_row
 from pydantic import BaseModel, Field
 
-try:
-    from microsoft_agents_a365.notifications import EmailResponse
-    from microsoft_agents_a365.notifications.agent_notification import (
-        AgentNotification,
-        AgentNotificationActivity,
-        ChannelId,
-        NotificationTypes,
-    )
-    HAS_A365_NOTIFICATIONS = True
-except ImportError:
-    HAS_A365_NOTIFICATIONS = False
 
-try:
-    from microsoft.opentelemetry import use_microsoft_opentelemetry
-    from microsoft.opentelemetry.a365.core import BaggageBuilder
-    from microsoft.opentelemetry.a365.hosting.scope_helpers.populate_baggage import populate
-    HAS_OTEL = True
-except ImportError:
-    HAS_OTEL = False
+# Initialize logging
+logging.basicConfig(level=logging.INFO, handlers=[logging.StreamHandler(sys.stdout)])
 
-
-# ---------------------------------------------------------------------------
-# Logging & Paths
-# ---------------------------------------------------------------------------
-logging.basicConfig(
-    level=getattr(logging, environ.get("LOG_LEVEL", "INFO").upper(), logging.INFO),
-    handlers=[logging.StreamHandler(sys.stdout)],
-)
-logger = logging.getLogger("scamintel")
-
-APP_DIR = Path(__file__).resolve().parent
-
-
-# ---------------------------------------------------------------------------
-# M365 Agents SDK / Entra Agent User Token Acquisition
-# ---------------------------------------------------------------------------
+# Initialize Microsoft 365 Agents SDK configurations and agent application.
 agents_sdk_config = load_configuration_from_env(environ)
 storage = MemoryStorage()
-
-_has_service_connection = bool(
-    agents_sdk_config.get("CONNECTIONS", {})
-    .get("SERVICE_CONNECTION", {})
-    .get("SETTINGS", {})
-    .get("CLIENTID")
+connection_manager = MsalConnectionManager(**agents_sdk_config)
+adapter = CloudAdapter(connection_manager=connection_manager)
+authorization = Authorization(storage, connection_manager)
+agent_app = AgentApplication[TurnState](
+    storage=storage,
+    adapter=adapter,
+    authorization=authorization,
 )
+agent_notification = AgentNotification(agent_app)
 
-if _has_service_connection:
-    connection_manager: Optional[MsalConnectionManager] = MsalConnectionManager(**agents_sdk_config)
-    adapter: Optional[CloudAdapter] = CloudAdapter(connection_manager=connection_manager)
-    authorization: Optional[Authorization] = Authorization(storage, connection_manager)
-    agent_app: Optional[AgentApplication[TurnState]] = AgentApplication[TurnState](
-        storage=storage,
-        adapter=adapter,
-        authorization=authorization,
-    )
-    agent_notification = AgentNotification(agent_app) if HAS_A365_NOTIFICATIONS else None
-    token_provider = connection_manager.get_default_connection()
-    tenant_id = agents_sdk_config["CONNECTIONS"]["SERVICE_CONNECTION"]["SETTINGS"].get("TENANTID", "")
-else:
-    connection_manager = None
-    adapter = None
-    authorization = None
-    agent_app = None
-    agent_notification = None
-    token_provider = None
-    tenant_id = environ.get("TENANT_ID", "")
-
-agent_id = environ.get("AGENTIC_INSTANCE_ID", "")
-agent_user = environ.get("AGENTIC_USER_ID", "")
+tenant_id = agents_sdk_config['CONNECTIONS']['SERVICE_CONNECTION']['SETTINGS']['TENANTID']
+agent_id = environ['AGENTIC_INSTANCE_ID']
+agent_user = environ['AGENTIC_USER_ID']
+token_provider = connection_manager.get_default_connection()
 
 
+# Token acquisition for the agentic user.
 async def get_agent_user_token(scopes: list[str]) -> str:
-    """Acquire an Entra Agent User token for downstream Azure services."""
-    if token_provider is None:
-        raise RuntimeError("M365 Agents SDK connection is not configured.")
     return await token_provider.get_agentic_user_token(
         tenant_id=tenant_id,
         agent_app_instance_id=agent_id,
@@ -129,15 +89,13 @@ async def get_agent_user_token(scopes: list[str]) -> str:
     )
 
 
+# Token wrapper for synchronous Azure management SDK clients.
 class AzureAccessTokenProvider:
-    """Static-token TokenCredential wrapper for synchronous Azure SDK clients."""
-
     def __init__(self, token: str):
         self.token = token
 
-    def get_token(self, *scopes: str, **kwargs: Any) -> AccessToken:
-        expires_on = int((datetime.now(UTC) + timedelta(hours=1)).timestamp())
-        return AccessToken(self.token, expires_on=expires_on)
+    def get_token(self, *scopes, **kwargs) -> AccessToken:
+        return AccessToken(self.token, expires_on=int((datetime.now().astimezone() + timedelta(hours=1)).timestamp()))
 
 
 # ---------------------------------------------------------------------------
@@ -678,7 +636,7 @@ async def lookup_domain_dnsbl(domain: str) -> dict[str, Any]:
 URL_RE = re.compile(r"https?://[^\s<>\"'\)\]]+", re.IGNORECASE)
 EMAIL_RE = re.compile(r"\b[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}\b")
 IPV4_RE = re.compile(r"\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b")
-DOMAIN_RE = re.compile(r"\b(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,24}\b")
+DOMAIN_RE = re.compile(r"\b(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,24}\b(?![a-zA-Z0-9._%+-]*@)")
 PHONE_RE = re.compile(r"(?<!\w)(?:\+?\d[\d\s\-().]{6,18}\d)(?!\w)")
 
 
@@ -698,25 +656,41 @@ def extract_entities(subject: Optional[str], body_text: str) -> list[dict[str, s
             seen.add(key)
             entities.append({"type": etype, "value": cleaned})
 
-    for m in URL_RE.findall(text):
-        _add("url", m)
-        host = urlparse(m).hostname
-        if host and not IPV4_RE.fullmatch(host):
-            _add("domain", host)
+    def _consume_url(match: re.Match[str]) -> str:
+        raw = match.group(0)
+        _add("url", raw)
+        cleaned_url = raw.strip().rstrip(".,;:!?")
+        host = urlparse(cleaned_url).hostname
+        if host:
+            if IPV4_RE.fullmatch(host):
+                _add("ip", host)
+            else:
+                _add("domain", host)
+        return " "
 
-    for m in EMAIL_RE.findall(text):
-        _add("email", m)
-        domain_part = m.split("@", 1)[1]
+    def _consume_email(match: re.Match[str]) -> str:
+        raw = match.group(0)
+        _add("email", raw)
+        domain_part = raw.split("@", 1)[1]
         _add("domain", domain_part)
+        return " "
 
-    for m in IPV4_RE.findall(text):
-        _add("ip", m)
+    def _consume_ip(match: re.Match[str]) -> str:
+        _add("ip", match.group(0))
+        return " "
 
-    for m in DOMAIN_RE.findall(text):
-        if not IPV4_RE.fullmatch(m):
-            _add("domain", m)
+    def _consume_domain(match: re.Match[str]) -> str:
+        raw = match.group(0)
+        if not IPV4_RE.fullmatch(raw):
+            _add("domain", raw)
+        return " "
 
-    for m in PHONE_RE.findall(text):
+    remaining = URL_RE.sub(_consume_url, text)
+    remaining = EMAIL_RE.sub(_consume_email, remaining)
+    remaining = IPV4_RE.sub(_consume_ip, remaining)
+    remaining = DOMAIN_RE.sub(_consume_domain, remaining)
+
+    for m in PHONE_RE.findall(remaining):
         digits = re.sub(r"\D", "", m)
         if 7 <= len(digits) <= 15:
             normalized = f"+{digits}" if m.strip().startswith("+") else digits
@@ -819,9 +793,13 @@ async def get_mcp_search_tools() -> list[BaseTool]:
     if not servers:
         return []
 
+    allowed_tools = {"tavily_search", "search_web_pages"}
+
     try:
         client = MultiServerMCPClient(servers)
-        return await client.get_tools()
+        tools = await client.get_tools()
+        # Filter tools based on allowed_tools
+        return [tool for tool in tools if tool.name in allowed_tools]
     except Exception as exc:
         logger.warning("Failed to load MCP search tools: %s", exc)
         return []
@@ -838,6 +816,21 @@ Your job:
    - 'likely_benign' ONLY if all checks succeeded and there is clear evidence of legitimacy with no malicious indicators.
    - 'inconclusive' if evidence is insufficient or any lookup failed.
 """
+
+
+def setup_agent(tools: list[BaseTool]):
+    # Create and configure a LangChain agent with the specified tools.
+    agent = create_agent(
+        model=init_chat_model(
+            f"azure_ai:{environ['FOUNDRY_MODEL']}",
+            project_endpoint=environ['FOUNDRY_PROJECT_ENDPOINT'],
+            credential=ManagedIdentityCredential(client_id=environ['UAMI_CLIENT_ID']),
+        ),
+        tools=tools,
+        system_prompt=AGENT_SYSTEM_PROMPT,
+        response_format=ToolStrategy(TriageResult),
+    )
+    return agent
 
 
 async def investigate_report(report_id: uuid.UUID, subject: Optional[str], body_text: str) -> None:
@@ -905,68 +898,59 @@ async def investigate_report(report_id: uuid.UUID, subject: Optional[str], body_
         rationale = ""
         entity_findings: list[EntityFinding] = []
 
-        if environ.get("FOUNDRY_PROJECT_ENDPOINT") and environ.get("FOUNDRY_MODEL"):
-            try:
-                mcp_tools = await get_mcp_search_tools()
-                tools: list[BaseTool] = [
-                    current_utc_time,
-                    dns_lookup_tool,
-                    domain_dnsbl_lookup_tool,
-                    search_scamintel_tool,
-                    search_microsoft_ti_tool,
-                    *mcp_tools,
+        builder = (
+            BaggageBuilder()
+            .tenant_id(tenant_id)
+            .agent_blueprint_id(agents_sdk_config['CONNECTIONS']['SERVICE_CONNECTION']['SETTINGS']['CLIENTID'])
+            .agent_id(agent_id)
+            .agentic_user_id(agent_user)
+        )
+        with builder.build():
+        mcp_tools = await get_mcp_search_tools()
+        tools: list[BaseTool] = [
+            current_utc_time,
+            dns_lookup_tool,
+            domain_dnsbl_lookup_tool,
+            search_scamintel_tool,
+            search_microsoft_ti_tool,
+            *mcp_tools,
+        ]
+        agent = setup_agent(*tools)
+        summary_entities = [
+            {
+                "type": e["type"],
+                "value": e["value"],
+                "matches": e["matches"],
+                "evidence_ref": e.get("evidence_ref"),
+            }
+            for e in entities
+        ]
+        user_prompt = json.dumps(
+            {
+                "report_id": str(report_id),
+                "subject": subject or "",
+                "body_text": body_text,
+                "entities": summary_entities,
+                "resolved_domain_ips": resolved_ips,
+                "deterministic_check_failures": check_failures,
+            },
+            indent=2,
+        )
+        result = await agent.ainvoke(
+            {
+                "messages": [
+                    SystemMessage(content=AGENT_SYSTEM_PROMPT),
+                    HumanMessage(content=user_prompt),
                 ]
-                model = init_chat_model(
-                    f"azure_ai:{environ['FOUNDRY_MODEL']}",
-                    project_endpoint=environ["FOUNDRY_PROJECT_ENDPOINT"],
-                    credential=ManagedIdentityCredential(client_id=environ["UAMI_CLIENT_ID"]),
-                )
-                agent = create_agent(
-                    model=model,
-                    tools=tools,
-                    system_prompt=AGENT_SYSTEM_PROMPT,
-                    response_format=ToolStrategy(TriageResult),
-                )
-                summary_entities = [
-                    {
-                        "type": e["type"],
-                        "value": e["value"],
-                        "matches": e["matches"],
-                        "evidence_ref": e.get("evidence_ref"),
-                    }
-                    for e in entities
-                ]
-                user_prompt = json.dumps(
-                    {
-                        "report_id": str(report_id),
-                        "subject": subject or "",
-                        "body_text": body_text,
-                        "entities": summary_entities,
-                        "resolved_domain_ips": resolved_ips,
-                        "deterministic_check_failures": check_failures,
-                    },
-                    indent=2,
-                )
-                result = await agent.ainvoke(
-                    {
-                        "messages": [
-                            SystemMessage(content=AGENT_SYSTEM_PROMPT),
-                            HumanMessage(content=user_prompt),
-                        ]
-                    }
-                )
-                structured: Optional[TriageResult] = result.get("structured_response")
-                if structured:
-                    verdict = structured.verdict
-                    rationale = structured.rationale
-                    entity_findings = structured.entity_findings
-                else:
-                    check_failures.append("Agent returned no structured response.")
-            except Exception as exc:
-                logger.warning("Agent investigation failed for report %s: %s", report_id, exc)
-                check_failures.append(f"Agent investigation error: {exc}")
+            }
+        )
+        structured: Optional[TriageResult] = result.get("structured_response")
+        if structured:
+            verdict = structured.verdict
+            rationale = structured.rationale
+            entity_findings = structured.entity_findings
         else:
-            check_failures.append("Foundry model not configured; skipped open-ended web investigation.")
+            check_failures.append("Agent returned no structured response.")
 
         # Apply agent entity findings (do not overwrite existing TI/ScamIntel hits)
         by_value = {e["value"].lower(): e for e in entities}
@@ -1127,7 +1111,7 @@ async def resolve_current_user(request: Request) -> dict[str, Any]:
 # HTTP Handlers: SPA Entry & REST API
 # ---------------------------------------------------------------------------
 async def handle_index(_: Request) -> Response:
-    path = APP_DIR / "index.html"
+    path = "index.html"
     if not path.is_file():
         return Response(status=404, text="index.html not found")
     return Response(text=path.read_text(encoding="utf-8"), content_type="text/html")
@@ -1271,54 +1255,36 @@ async def handle_telegram_webhook(request: Request) -> Response:
 # ---------------------------------------------------------------------------
 # M365 Agents SDK / Email Notification Intake
 # ---------------------------------------------------------------------------
-if agent_app is not None:
-    @agent_app.activity("message")
-    async def on_message(context: TurnContext, _: TurnState) -> None:
-        text = (context.activity.text or "").strip()
-        if not text:
-            return
-        report = await db_create_report(
-            reporter_user_id=None,
-            channel="email",
-            channel_message_id=str(getattr(context.activity, "id", uuid.uuid4())),
-            subject="Forwarded message",
-            body_text=text,
+
+@agent_notification.on_agent_notification(channel_id=ChannelId(channel="agents", sub_channel="*"))
+async def on_notification(
+    context: TurnContext,
+    _: TurnState,
+    notification_activity: AgentNotificationActivity,
+) -> None:
+    if notification_activity.notification_type != NotificationTypes.EMAIL_NOTIFICATION:
+        return
+    email_obj = notification_activity.email
+    subject = getattr(email_obj, "subject", None) or "Forwarded suspicious email"
+    body = getattr(email_obj, "body", None) or getattr(email_obj, "html_body", "") or ""
+    msg_id = str(getattr(email_obj, "id", None) or getattr(context.activity, "id", uuid.uuid4()))
+
+    report = await db_create_report(
+        reporter_user_id=None,
+        channel="email",
+        channel_message_id=msg_id,
+        subject=subject,
+        body_text=body,
+    )
+    await investigate_report(report["id"], subject, body)
+    detail = await db_get_report_detail(report["id"])
+    verdict = detail["report"]["assessment"] if detail else "inconclusive"
+    await context.send_activity(
+        EmailResponse.create_email_response_activity(
+            f"<p>ScamIntel received your report (<code>{report['id']}</code>).</p>"
+            f"<p>Initial automated verdict: <strong>{verdict}</strong>. Staff review is pending.</p>"
         )
-        await investigate_report(report["id"], report["subject"], text)
-        detail = await db_get_report_detail(report["id"])
-        verdict = detail["report"]["assessment"] if detail else "inconclusive"
-        await context.send_activity(f"ScamIntel report {report['id']} triaged. Initial verdict: {verdict}")
-
-    if agent_notification is not None:
-        @agent_notification.on_agent_notification(channel_id=ChannelId(channel="agents", sub_channel="*"))
-        async def on_notification(
-            context: TurnContext,
-            _: TurnState,
-            notification_activity: AgentNotificationActivity,
-        ) -> None:
-            if notification_activity.notification_type != NotificationTypes.EMAIL_NOTIFICATION:
-                return
-            email_obj = notification_activity.email
-            subject = getattr(email_obj, "subject", None) or "Forwarded suspicious email"
-            body = getattr(email_obj, "body", None) or getattr(email_obj, "html_body", "") or ""
-            msg_id = str(getattr(email_obj, "id", None) or getattr(context.activity, "id", uuid.uuid4()))
-
-            report = await db_create_report(
-                reporter_user_id=None,
-                channel="email",
-                channel_message_id=msg_id,
-                subject=subject,
-                body_text=body,
-            )
-            await investigate_report(report["id"], subject, body)
-            detail = await db_get_report_detail(report["id"])
-            verdict = detail["report"]["assessment"] if detail else "inconclusive"
-            await context.send_activity(
-                EmailResponse.create_email_response_activity(
-                    f"<p>ScamIntel received your report (<code>{report['id']}</code>).</p>"
-                    f"<p>Initial automated verdict: <strong>{verdict}</strong>. Staff review is pending.</p>"
-                )
-            )
+    )
 
 
 @jwt_authorization_decorator
@@ -1361,21 +1327,16 @@ def create_app() -> Application:
 
 
 def main() -> None:
-    if HAS_OTEL and _has_service_connection:
-        try:
-            use_microsoft_opentelemetry(
-                enable_a365=True,
-                a365_token_resolver=lambda _aid, _tid: asyncio.run(
-                    get_agent_user_token(["api://9b975845-388f-4429-889e-eab1ef63949c/.default"])
-                ),
-                a365_enable_observability_exporter=True,
-                instrumentation_options={
-                    "openai_agents": {"enabled": False},
-                    "agent_framework": {"enabled": False},
-                },
-            )
-        except Exception as exc:
-            logger.warning("OpenTelemetry initialization skipped: %s", exc)
+    use_microsoft_opentelemetry(
+        enable_a365=True,
+        a365_token_resolver=lambda _aid, _tid: asyncio.run(get_agent_user_token(["api://9b975845-388f-4429-889e-eab1ef63949c/.default"])),
+        a365_enable_observability_exporter=True,
+        instrumentation_options={
+            # Disable OpenAI and MAF instrumentations because they are enabled by default and causes module not found errors since they are not installed.
+            "openai_agents": {"enabled": False},
+            "agent_framework": {"enabled": False},
+        },
+    )
 
     app = create_app()
     host = environ.get("HOST", "0.0.0.0")
