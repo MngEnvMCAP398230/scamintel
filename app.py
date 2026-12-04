@@ -524,17 +524,8 @@ async def publish_scamintel_records(records: list[dict[str, Any]]) -> dict[str, 
     """Inline publish records to Sentinel ScamIntel_CL; log and move on if ingestion fails."""
     if not records:
         return {"published": True, "count": 0}
-    try:
-        await ingest_scamintel_records(records)
-        return {"published": True, "count": len(records)}
-    except Exception as exc:
-        logger.error(
-            "Failed to publish %d ScamIntel_CL record(s): %s | records=%s",
-            len(records),
-            exc,
-            json.dumps(records, default=str),
-        )
-        return {"published": False, "count": len(records), "error": str(exc)}
+    await ingest_scamintel_records(records)
+    return {"published": True, "count": len(records)}
 
 
 # ---------------------------------------------------------------------------
@@ -635,9 +626,34 @@ async def lookup_domain_dnsbl(domain: str) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 URL_RE = re.compile(r"https?://[^\s<>\"'\)\]]+", re.IGNORECASE)
 EMAIL_RE = re.compile(r"\b[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}\b")
-IPV4_RE = re.compile(r"\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b")
-DOMAIN_RE = re.compile(r"\b(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,24}\b(?![a-zA-Z0-9._%+-]*@)")
-PHONE_RE = re.compile(r"(?<!\w)(?:\+?\d[\d\s\-().]{6,18}\d)(?!\w)")
+IPV4_PART = r"(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)"
+IPV4_RE = re.compile(rf"(?<![\w.]){IPV4_PART}(?![\w]|(?:\.\d))")
+IPV4_FULL_RE = re.compile(rf"^{IPV4_PART}$")
+DOMAIN_PART = r"(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,24}"
+BARE_URL_RE = re.compile(
+    rf"(?<![\w@:/\\.-])(?:{IPV4_PART}|{DOMAIN_PART})(?::\d{{1,5}})?/[^\s<>\"'\)\]]+",
+    re.IGNORECASE,
+)
+DOMAIN_RE = re.compile(rf"(?<![\w@:/\\.-]){DOMAIN_PART}\b(?![a-zA-Z0-9._%+-]*@)")
+PHONE_RE = re.compile(r"(?<![\w.])(?:\+?\d[\d\s\-().]{6,18}\d)(?![\w]|(?:\.\d))")
+DOTTED_QUAD_RE = re.compile(r"^\d{1,3}(?:\.\d{1,3}){3}$")
+CIDR_PATH_RE = re.compile(r"^/\d{1,2}$")
+NON_TLD_FILE_EXTS = frozenset({
+    "apk", "asp", "aspx", "avi", "bak", "bat", "bin", "bz2", "cfg", "class",
+    "cmd", "conf", "cpp", "css", "csv", "db", "deb", "dll", "dmg", "doc",
+    "docx", "elf", "eml", "exe", "gif", "gz", "hpp", "htm", "html", "ico",
+    "img", "ini", "iso", "jar", "java", "jpeg", "jpg", "js", "json", "jsp",
+    "jsx", "log", "mp3", "mp4", "msg", "msi", "odp", "ods", "odt", "pdf",
+    "php", "pkg", "png", "ppt", "pptx", "ps1", "pyc", "rar", "rpm", "rtf",
+    "7z", "sql", "sqlite", "svg", "tar", "tgz", "tmp", "toml", "tsx", "txt",
+    "vbs", "war", "wav", "webp", "whl", "xls", "xlsx", "xml", "xz", "yaml",
+    "yml",
+})
+
+
+def _is_non_tld_filename(host: str) -> bool:
+    tld = host.rsplit(".", 1)[-1].lower()
+    return tld in NON_TLD_FILE_EXTS
 
 
 def extract_entities(subject: Optional[str], body_text: str) -> list[dict[str, str]]:
@@ -662,7 +678,7 @@ def extract_entities(subject: Optional[str], body_text: str) -> list[dict[str, s
         cleaned_url = raw.strip().rstrip(".,;:!?")
         host = urlparse(cleaned_url).hostname
         if host:
-            if IPV4_RE.fullmatch(host):
+            if IPV4_FULL_RE.fullmatch(host):
                 _add("ip", host)
             else:
                 _add("domain", host)
@@ -675,25 +691,51 @@ def extract_entities(subject: Optional[str], body_text: str) -> list[dict[str, s
         _add("domain", domain_part)
         return " "
 
+    def _consume_bare_url(match: re.Match[str]) -> str:
+        raw = match.group(0)
+        cleaned_url = raw.strip().rstrip(".,;:!?")
+        parsed = urlparse(f"http://{cleaned_url}")
+        host = parsed.hostname
+        if not host:
+            return raw
+        if IPV4_FULL_RE.fullmatch(host):
+            # Treat IPv4/prefix (e.g. 192.168.1.0/24) as an IP, not a URL
+            if CIDR_PATH_RE.fullmatch(parsed.path) and not parsed.query and not parsed.fragment:
+                if int(parsed.path[1:]) <= 32:
+                    _add("ip", host)
+                    return " "
+            _add("url", cleaned_url)
+            _add("ip", host)
+            return " "
+        if _is_non_tld_filename(host):
+            return raw
+        _add("url", cleaned_url)
+        _add("domain", host)
+        return " "
+
     def _consume_ip(match: re.Match[str]) -> str:
         _add("ip", match.group(0))
         return " "
 
     def _consume_domain(match: re.Match[str]) -> str:
         raw = match.group(0)
-        if not IPV4_RE.fullmatch(raw):
+        if not IPV4_FULL_RE.fullmatch(raw) and not _is_non_tld_filename(raw):
             _add("domain", raw)
         return " "
 
     remaining = URL_RE.sub(_consume_url, text)
     remaining = EMAIL_RE.sub(_consume_email, remaining)
+    remaining = BARE_URL_RE.sub(_consume_bare_url, remaining)
     remaining = IPV4_RE.sub(_consume_ip, remaining)
     remaining = DOMAIN_RE.sub(_consume_domain, remaining)
 
     for m in PHONE_RE.findall(remaining):
-        digits = re.sub(r"\D", "", m)
+        candidate = m.strip()
+        if DOTTED_QUAD_RE.fullmatch(candidate):
+            continue
+        digits = re.sub(r"\D", "", candidate)
         if 7 <= len(digits) <= 15:
-            normalized = f"+{digits}" if m.strip().startswith("+") else digits
+            normalized = f"+{digits}" if candidate.startswith("+") else digits
             _add("phone", normalized)
 
     return entities
@@ -773,36 +815,39 @@ async def search_microsoft_ti_tool(
         return json.dumps({"error": str(exc)})
 
 
-async def get_mcp_search_tools() -> list[BaseTool]:
-    """Load Keenable and Tavily remote MCP search tools when API keys are configured."""
+mcp_search_tools: list[BaseTool] = []
+
+
+async def init_mcp_search_tools(_app: Application) -> None:
+    """Discover Keenable and Tavily remote MCP search tools once at startup."""
     servers: dict[str, Any] = {}
     keenable_key = environ.get("KEENABLE_API_KEY", "").strip()
     tavily_key = environ.get("TAVILY_API_KEY", "").strip()
-
     if keenable_key:
         servers["keenable"] = {
             "transport": "streamable_http",
             "url": "https://api.keenable.ai/mcp",
             "headers": {"Authorization": f"Bearer {keenable_key}"},
+            "terminate_on_close": False,
         }
     if tavily_key:
         servers["tavily"] = {
             "transport": "streamable_http",
             "url": f"https://mcp.tavily.com/mcp/?tavilyApiKey={tavily_key}",
+            "terminate_on_close": False,
         }
-    if not servers:
-        return []
 
     allowed_tools = {"tavily_search", "search_web_pages"}
+    loaded: list[BaseTool] = []
+    for name, cfg in servers.items():
+        try:
+            tools = await MultiServerMCPClient({name: cfg}).get_tools()
+            loaded.extend(t for t in tools if t.name in allowed_tools)
+        except Exception as exc:
+            logging.warning("Failed to load MCP tools from %s: %s", name, exc)
 
-    try:
-        client = MultiServerMCPClient(servers)
-        tools = await client.get_tools()
-        # Filter tools based on allowed_tools
-        return [tool for tool in tools if tool.name in allowed_tools]
-    except Exception as exc:
-        logger.warning("Failed to load MCP search tools: %s", exc)
-        return []
+    mcp_search_tools.clear()
+    mcp_search_tools.extend(loaded)
 
 
 AGENT_SYSTEM_PROMPT = """You are a ScamIntel triage analyst investigating citizen-submitted suspected scam reports.
@@ -818,15 +863,23 @@ Your job:
 """
 
 
-def setup_agent(tools: list[BaseTool]):
-    # Create and configure a LangChain agent with the specified tools.
+async def get_agent():
+    # Create and configure a LangChain agent with the list of tools.
     agent = create_agent(
         model=init_chat_model(
             f"azure_ai:{environ['FOUNDRY_MODEL']}",
             project_endpoint=environ['FOUNDRY_PROJECT_ENDPOINT'],
             credential=ManagedIdentityCredential(client_id=environ['UAMI_CLIENT_ID']),
+            model_kwargs={"parallel_tool_calls": False},
         ),
-        tools=tools,
+        tools=[
+            current_utc_time,
+            dns_lookup_tool,
+            domain_dnsbl_lookup_tool,
+            search_scamintel_tool,
+            search_microsoft_ti_tool,
+            *mcp_search_tools,
+        ],
         system_prompt=AGENT_SYSTEM_PROMPT,
         response_format=ToolStrategy(TriageResult),
     )
@@ -836,106 +889,87 @@ def setup_agent(tools: list[BaseTool]):
 async def investigate_report(report_id: uuid.UUID, subject: Optional[str], body_text: str) -> None:
     """Run deterministic extraction + TI/ScamIntel lookups + open-ended agent investigation."""
     check_failures: list[str] = []
-    try:
-        raw_entities = extract_entities(subject, body_text)
-        entities = await db_insert_entities(report_id, raw_entities)
+    raw_entities = extract_entities(subject, body_text)
+    entities = await db_insert_entities(report_id, raw_entities)
 
-        observables = [e["value"] for e in entities]
-        # Also resolve domains to IPs for TI checks
-        resolved_ips: dict[str, list[str]] = {}
-        for ent in entities:
-            if ent["type"] == "domain":
-                dns_res = await lookup_dns_records(ent["value"])
-                ips = dns_res.get("records", {}).get("A", []) + dns_res.get("records", {}).get("AAAA", [])
-                if ips:
-                    resolved_ips[ent["value"]] = ips
-                    observables.extend(ips)
+    observables = [e["value"] for e in entities]
+    # Also resolve domains to IPs for TI checks
+    resolved_ips: dict[str, list[str]] = {}
+    for ent in entities:
+        if ent["type"] == "domain":
+            dns_res = await lookup_dns_records(ent["value"])
+            ips = dns_res.get("records", {}).get("A", []) + dns_res.get("records", {}).get("AAAA", [])
+            if ips:
+                resolved_ips[ent["value"]] = ips
+                observables.extend(ips)
 
-        observables = list(dict.fromkeys(observables))
+    observables = list(dict.fromkeys(observables))
 
-        ti_hits: dict[str, dict[str, Any]] = {}
-        scam_hits: dict[str, dict[str, Any]] = {}
+    ti_hits: dict[str, dict[str, Any]] = {}
+    scam_hits: dict[str, dict[str, Any]] = {}
 
-        if observables:
-            try:
-                ti_hits = await search_microsoft_ti(observables)
-            except Exception as exc:
-                logger.warning("Microsoft TI lookup failed for report %s: %s", report_id, exc)
-                check_failures.append(f"ThreatIntelIndicators lookup failed: {exc}")
+    if observables:
+        ti_hits = await search_microsoft_ti(observables)
+        scam_hits = await search_scamintel(observables)
 
-            try:
-                scam_hits = await search_scamintel(observables)
-            except Exception as exc:
-                logger.warning("ScamIntel lookup failed for report %s: %s", report_id, exc)
-                check_failures.append(f"ScamIntel_CL lookup failed: {exc}")
+    # Apply deterministic hits
+    for ent in entities:
+        val_lower = ent["value"].lower()
+        candidates = [val_lower] + [ip.lower() for ip in resolved_ips.get(ent["value"], [])]
+        matched_ti = next((ti_hits[c] for c in candidates if c in ti_hits), None)
+        matched_scam = next((scam_hits[c] for c in candidates if c in scam_hits), None)
 
-        # Apply deterministic hits
-        for ent in entities:
-            val_lower = ent["value"].lower()
-            candidates = [val_lower] + [ip.lower() for ip in resolved_ips.get(ent["value"], [])]
-            matched_ti = next((ti_hits[c] for c in candidates if c in ti_hits), None)
-            matched_scam = next((scam_hits[c] for c in candidates if c in scam_hits), None)
+        if matched_ti:
+            ent["matches"] = "microsoft_ti"
+            ent["evidence_ref"] = f"ThreatIntelIndicators:{matched_ti.get('SourceSystem', 'MDTI')}"
+            ent["confidence"] = "high"
+            ent["flag_for_scamintel"] = False
+            await db_update_entity_match(
+                ent["id"], "microsoft_ti", ent["evidence_ref"], "high", False
+            )
+        elif matched_scam:
+            ent["matches"] = "scamintel"
+            ent["evidence_ref"] = matched_scam.get("EvidenceRef") or f"ScamIntel_CL:{matched_scam.get('ReportEntityId', '')}"
+            ent["confidence"] = str(matched_scam.get("Confidence") or "high").lower()
+            ent["flag_for_scamintel"] = True
+            await db_update_entity_match(
+                ent["id"], "scamintel", ent["evidence_ref"], ent["confidence"], True
+            )
 
-            if matched_ti:
-                ent["matches"] = "microsoft_ti"
-                ent["evidence_ref"] = f"ThreatIntelIndicators:{matched_ti.get('SourceSystem', 'MDTI')}"
-                ent["confidence"] = "high"
-                ent["flag_for_scamintel"] = False
-                await db_update_entity_match(
-                    ent["id"], "microsoft_ti", ent["evidence_ref"], "high", False
-                )
-            elif matched_scam:
-                ent["matches"] = "scamintel"
-                ent["evidence_ref"] = matched_scam.get("EvidenceRef") or f"ScamIntel_CL:{matched_scam.get('ReportEntityId', '')}"
-                ent["confidence"] = str(matched_scam.get("Confidence") or "high").lower()
-                ent["flag_for_scamintel"] = True
-                await db_update_entity_match(
-                    ent["id"], "scamintel", ent["evidence_ref"], ent["confidence"], True
-                )
-
-        # Open-ended agent step
-        verdict = "inconclusive"
-        rationale = ""
-        entity_findings: list[EntityFinding] = []
-
-        builder = (
-            BaggageBuilder()
-            .tenant_id(tenant_id)
-            .agent_blueprint_id(agents_sdk_config['CONNECTIONS']['SERVICE_CONNECTION']['SETTINGS']['CLIENTID'])
-            .agent_id(agent_id)
-            .agentic_user_id(agent_user)
-        )
-        with builder.build():
-        mcp_tools = await get_mcp_search_tools()
-        tools: list[BaseTool] = [
-            current_utc_time,
-            dns_lookup_tool,
-            domain_dnsbl_lookup_tool,
-            search_scamintel_tool,
-            search_microsoft_ti_tool,
-            *mcp_tools,
-        ]
-        agent = setup_agent(*tools)
-        summary_entities = [
-            {
-                "type": e["type"],
-                "value": e["value"],
-                "matches": e["matches"],
-                "evidence_ref": e.get("evidence_ref"),
-            }
-            for e in entities
-        ]
-        user_prompt = json.dumps(
-            {
-                "report_id": str(report_id),
-                "subject": subject or "",
-                "body_text": body_text,
-                "entities": summary_entities,
-                "resolved_domain_ips": resolved_ips,
-                "deterministic_check_failures": check_failures,
-            },
-            indent=2,
-        )
+    # Open-ended agent step
+    verdict = "inconclusive"
+    rationale = ""
+    entity_findings: list[EntityFinding] = []
+    summary_entities = [
+        {
+            "type": e["type"],
+            "value": e["value"],
+            "matches": e["matches"],
+            "evidence_ref": e.get("evidence_ref"),
+        }
+        for e in entities
+    ]
+    user_prompt = json.dumps(
+        {
+            "report_id": str(report_id),
+            "subject": subject or "",
+            "body_text": body_text,
+            "entities": summary_entities,
+            "resolved_domain_ips": resolved_ips,
+            "deterministic_check_failures": check_failures,
+        },
+        indent=2,
+    )
+    builder = (
+        BaggageBuilder()
+        .tenant_id(tenant_id)
+        .agent_blueprint_id(agents_sdk_config['CONNECTIONS']['SERVICE_CONNECTION']['SETTINGS']['CLIENTID'])
+        .agent_id(agent_id)
+        .agentic_user_id(agent_user)
+    )
+    result: dict[str, Any] = {}
+    with builder.build():
+        agent = await get_agent()
         result = await agent.ainvoke(
             {
                 "messages": [
@@ -944,62 +978,50 @@ async def investigate_report(report_id: uuid.UUID, subject: Optional[str], body_
                 ]
             }
         )
-        structured: Optional[TriageResult] = result.get("structured_response")
-        if structured:
-            verdict = structured.verdict
-            rationale = structured.rationale
-            entity_findings = structured.entity_findings
-        else:
-            check_failures.append("Agent returned no structured response.")
+    structured: Optional[TriageResult] = result.get("structured_response")
+    if structured:
+        verdict = structured.verdict
+        rationale = structured.rationale
+        entity_findings = structured.entity_findings
+    else:
+        check_failures.append("Agent returned no structured response.")
 
-        # Apply agent entity findings (do not overwrite existing TI/ScamIntel hits)
-        by_value = {e["value"].lower(): e for e in entities}
-        for finding in entity_findings:
-            ent = by_value.get(finding.value.lower())
-            if not ent:
-                continue
-            if ent["matches"] in ("microsoft_ti", "scamintel"):
-                continue
-            if finding.matches == "public_web":
-                await db_update_entity_match(
-                    ent["id"],
-                    "public_web",
-                    finding.evidence_ref,
-                    finding.confidence,
-                    finding.flag_for_scamintel or True,
-                )
-                ent["matches"] = "public_web"
-
-        # Safety rule: failed checks degrade 'likely_benign' -> 'inconclusive'
-        any_malicious_hit = any(e["matches"] in ("microsoft_ti", "scamintel", "public_web") for e in entities)
-        if check_failures:
-            if not any_malicious_hit and verdict == "likely_benign":
-                verdict = "inconclusive"
-            if not any_malicious_hit and not rationale:
-                verdict = "inconclusive"
-            failure_note = " | ".join(check_failures)
-            rationale = f"{rationale}\n\n[Check warnings: {failure_note}]".strip()
-        elif any_malicious_hit and verdict == "inconclusive" and not rationale:
-            verdict = "suspected_scam"
-            rationale = "Matched known threat intelligence or ScamIntel indicators."
-
-        if not rationale:
-            rationale = "Automated triage completed with insufficient evidence."
-
-        await db_add_assessment(report_id, verdict, rationale, actor_type="agent")
-        await db_update_report_status(report_id, "triaged", assessment=verdict)
-    except Exception as exc:
-        logger.exception("Fatal error investigating report %s: %s", report_id, exc)
-        try:
-            await db_add_assessment(
-                report_id,
-                "inconclusive",
-                f"Automated triage failed: {exc}",
-                actor_type="agent",
+    # Apply agent entity findings (do not overwrite existing TI/ScamIntel hits)
+    by_value = {e["value"].lower(): e for e in entities}
+    for finding in entity_findings:
+        ent = by_value.get(finding.value.lower())
+        if not ent:
+            continue
+        if ent["matches"] in ("microsoft_ti", "scamintel"):
+            continue
+        if finding.matches == "public_web":
+            await db_update_entity_match(
+                ent["id"],
+                "public_web",
+                finding.evidence_ref,
+                finding.confidence,
+                finding.flag_for_scamintel or True,
             )
-            await db_update_report_status(report_id, "triaged", assessment="inconclusive")
-        except Exception:
-            logger.exception("Failed to record fallback assessment for report %s", report_id)
+            ent["matches"] = "public_web"
+
+    # Safety rule: failed checks degrade 'likely_benign' -> 'inconclusive'
+    any_malicious_hit = any(e["matches"] in ("microsoft_ti", "scamintel", "public_web") for e in entities)
+    if check_failures:
+        if not any_malicious_hit and verdict == "likely_benign":
+            verdict = "inconclusive"
+        if not any_malicious_hit and not rationale:
+            verdict = "inconclusive"
+        failure_note = " | ".join(check_failures)
+        rationale = f"{rationale}\n\n[Check warnings: {failure_note}]".strip()
+    elif any_malicious_hit and verdict == "inconclusive" and not rationale:
+        verdict = "suspected_scam"
+        rationale = "Matched known threat intelligence or ScamIntel indicators."
+
+    if not rationale:
+        rationale = "Automated triage completed with insufficient evidence."
+
+    await db_add_assessment(report_id, verdict, rationale, actor_type="agent")
+    await db_update_report_status(report_id, "triaged", assessment=verdict)
 
 
 def schedule_investigation(app: Application, report_id: uuid.UUID, subject: Optional[str], body_text: str) -> None:
@@ -1013,54 +1035,41 @@ def schedule_investigation(app: Application, report_id: uuid.UUID, subject: Opti
 # ---------------------------------------------------------------------------
 def parse_principal(request: Request) -> Optional[dict[str, Any]]:
     raw = request.headers.get("X-MS-CLIENT-PRINCIPAL")
-    if raw:
-        try:
-            decoded = json.loads(base64.b64decode(raw).decode("utf-8"))
-            claims = {
-                c.get("typ", ""): c.get("val", "")
-                for c in decoded.get("claims", [])
-                if isinstance(c, dict)
-            }
-            tenant = (
-                claims.get("tid")
-                or claims.get("http://schemas.microsoft.com/identity/claims/tenantid")
-                or environ.get("TENANT_ID", "default")
-            )
-            oid = (
-                claims.get("oid")
-                or claims.get("http://schemas.microsoft.com/identity/claims/objectidentifier")
-                or claims.get("sub")
-                or request.headers.get("X-MS-CLIENT-PRINCIPAL-ID")
-            )
-            name = (
-                claims.get("name")
-                or request.headers.get("X-MS-CLIENT-PRINCIPAL-NAME")
-                or "Entra User"
-            )
-            email = (
-                claims.get("preferred_username")
-                or claims.get("email")
-                or claims.get("upn")
-                or request.headers.get("X-MS-CLIENT-PRINCIPAL-NAME")
-            )
-            if oid:
-                return {
-                    "tenant_id": tenant,
-                    "object_id": oid,
-                    "display_name": name,
-                    "email": email,
-                }
-        except Exception as exc:
-            logger.warning("Failed to parse X-MS-CLIENT-PRINCIPAL: %s", exc)
-
-    if environ.get("ALLOW_DEV_AUTH", "").lower() == "true":
+    decoded = json.loads(base64.b64decode(raw).decode("utf-8"))
+    claims = {
+        c.get("typ", ""): c.get("val", "")
+        for c in decoded.get("claims", [])
+        if isinstance(c, dict)
+    }
+    tenant = (
+        claims.get("tid")
+        or claims.get("http://schemas.microsoft.com/identity/claims/tenantid")
+        or environ.get("TENANT_ID", "default")
+    )
+    oid = (
+        claims.get("oid")
+        or claims.get("http://schemas.microsoft.com/identity/claims/objectidentifier")
+        or claims.get("sub")
+        or request.headers.get("X-MS-CLIENT-PRINCIPAL-ID")
+    )
+    name = (
+        claims.get("name")
+        or request.headers.get("X-MS-CLIENT-PRINCIPAL-NAME")
+        or "Entra User"
+    )
+    email = (
+        claims.get("preferred_username")
+        or claims.get("email")
+        or claims.get("upn")
+        or request.headers.get("X-MS-CLIENT-PRINCIPAL-NAME")
+    )
+    if oid:
         return {
-            "tenant_id": environ.get("TENANT_ID", "dev-tenant"),
-            "object_id": "dev-user-oid",
-            "display_name": "Dev User",
-            "email": "dev@example.local",
+            "tenant_id": tenant,
+            "object_id": oid,
+            "display_name": name,
+            "email": email,
         }
-    return None
 
 
 EXEMPT_AUTH_PATHS = {
@@ -1111,7 +1120,7 @@ async def resolve_current_user(request: Request) -> dict[str, Any]:
 # HTTP Handlers: SPA Entry & REST API
 # ---------------------------------------------------------------------------
 async def handle_index(_: Request) -> Response:
-    path = "index.html"
+    path = Path("index.html")
     if not path.is_file():
         return Response(status=404, text="index.html not found")
     return Response(text=path.read_text(encoding="utf-8"), content_type="text/html")
@@ -1300,6 +1309,7 @@ async def messages_entry_point(request: Request) -> Response:
 def create_app() -> Application:
     app = Application(middlewares=[auth_and_csrf_middleware])
     app["bg_tasks"] = set()
+    app.on_startup.append(init_mcp_search_tools)
 
     # Single-page UI (read from mounted /app per request)
     app.router.add_get("/", handle_index)
